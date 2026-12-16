@@ -1,5 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+COPY Directory.Build.props ./
 COPY Identity.Domain/Identity.Domain.csproj Identity.Domain/
 COPY Identity.Application/Identity.Application.csproj Identity.Application/
 COPY Identity.Infrastructure/Identity.Infrastructure.csproj Identity.Infrastructure/

@@ -9,6 +9,8 @@
     <ProjectReference Include="../Identity.Application/Identity.Application.csproj" />
     <ProjectReference Include="../Identity.Infrastructure/Identity.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <!-- Fijar la dependencia transitiva a la versión de seguridad corregida. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
