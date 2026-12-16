@@ -1,11 +1,11 @@
 # Plantilla compartida. Copia el archivo como ComplaintsAPI.http y selecciona el entorno local de Rider.
 
 ### Ejemplo de la plantilla
-GET http://localhost:5087/weatherforecast/
+GET http://localhost:5006/weatherforecast/
 Accept: application/json
 
 ### Queja de texto sin curso relacionado, espera 201 y estado Recibida
-POST http://localhost:5087/api/complaints
+POST http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
@@ -15,7 +15,7 @@ Content-Type: application/json
 }
 
 ### Reclamo con curso relacionado, espera 201
-POST http://localhost:5087/api/complaints
+POST http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
@@ -26,7 +26,7 @@ Content-Type: application/json
 }
 
 ### Descripción corta, espera 400
-POST http://localhost:5087/api/complaints
+POST http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
@@ -36,7 +36,7 @@ Content-Type: application/json
 }
 
 ### Tipo de solicitud inválido, espera 400
-POST http://localhost:5087/api/complaints
+POST http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
@@ -46,7 +46,7 @@ Content-Type: application/json
 }
 
 ### Identificador de curso inválido, espera 400
-POST http://localhost:5087/api/complaints
+POST http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
@@ -57,23 +57,23 @@ Content-Type: application/json
 }
 
 ### Mis solicitudes como alumno, espera 200 y solo quejas propias
-GET http://localhost:5087/api/complaints/me
+GET http://localhost:5006/api/complaints/me
 Authorization: Bearer {{studentToken}}
 Accept: application/json
 
 ### Segundo alumno, espera 200 y no ve la queja de la primera cuenta
-GET http://localhost:5087/api/complaints/me
+GET http://localhost:5006/api/complaints/me
 Authorization: Bearer {{otherStudentToken}}
 Accept: application/json
 
 ### Bandeja administrativa, espera 200
-GET http://localhost:5087/api/complaints?offset=0&limit=20
+GET http://localhost:5006/api/complaints?offset=0&limit=20
 Authorization: Bearer {{adminToken}}
 Accept: application/json
 
 ### Un alumno intenta abrir la bandeja administrativa, espera 403
-GET http://localhost:5087/api/complaints
+GET http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 
 ### Petición sin token, espera 401
-GET http://localhost:5087/api/complaints/me
+GET http://localhost:5006/api/complaints/me

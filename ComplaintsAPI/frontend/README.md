@@ -4,7 +4,7 @@ Interfaz local para reportar incidencias, consultar las solicitudes propias y ab
 la bandeja administrativa. El código del módulo está en src/app/support para
 integrarlo posteriormente con el frontend y la sesión del equipo.
 
-Con ComplaintsAPI escuchando en http://localhost:5087, ejecuta en esta carpeta:
+Con ComplaintsAPI escuchando en http://localhost:5006, ejecuta en esta carpeta:
 
     npm ci
     npm start

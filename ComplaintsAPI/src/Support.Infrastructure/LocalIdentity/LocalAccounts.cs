@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace ComplaintsAPI.Infrastructure.LocalIdentity;
 
-internal sealed class LocalAccounts(
+public sealed class LocalAccounts(
     ComplaintsDbContext dbContext,
     IPasswordHasher<LocalAccount> passwordHasher)
 {

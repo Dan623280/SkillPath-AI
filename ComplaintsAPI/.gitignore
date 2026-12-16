@@ -489,3 +489,5 @@ ComplaintsAPI.local.http
 
 # Colección por defecto con credenciales locales; usar la plantilla .http.example al compartir.
 /src/ComplaintsAPI/ComplaintsAPI.http
+
+/src/Support.API/ComplaintsAPI.http
