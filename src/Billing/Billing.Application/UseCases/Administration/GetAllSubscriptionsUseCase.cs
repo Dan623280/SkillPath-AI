@@ -1,0 +1,48 @@
+using Billing.Application.DTOs.Subscriptions;
+using Billing.Application.Interfaces.Repositories;
+
+namespace Billing.Application.UseCases.Administration;
+
+public class GetAllSubscriptionsUseCase
+{
+    private readonly ISubscriptionRepository _subscriptionRepository;
+    private readonly IPlanRepository _planRepository;
+
+    public GetAllSubscriptionsUseCase(
+        ISubscriptionRepository subscriptionRepository,
+        IPlanRepository planRepository)
+    {
+        _subscriptionRepository = subscriptionRepository;
+        _planRepository = planRepository;
+    }
+
+    public async Task<IEnumerable<SubscriptionResponseDto>> ExecuteAsync()
+    {
+        var subscriptions = await _subscriptionRepository.GetAllAsync();
+
+        var result = new List<SubscriptionResponseDto>();
+
+        foreach (var subscription in subscriptions)
+        {
+            var plan = await _planRepository.GetByIdAsync(subscription.PlanId);
+
+            if (plan is null)
+                throw new KeyNotFoundException(
+                    $"No se encontró el plan asociado a la suscripción {subscription.Id}.");
+
+            result.Add(new SubscriptionResponseDto
+            {
+                Id = subscription.Id,
+                PlanId = subscription.PlanId,
+                PlanName = plan.Name,
+                Status = subscription.Status,
+                StartDate = subscription.StartDate,
+                EndDate = subscription.EndDate,
+                CancelledAt = subscription.CancelledAt,
+                HasPremiumAccess = subscription.HasPremiumAccess()
+            });
+        }
+
+        return result;
+    }
+}
