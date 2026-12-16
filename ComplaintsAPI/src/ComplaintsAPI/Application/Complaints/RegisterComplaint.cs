@@ -32,7 +32,9 @@ public sealed class RegisterComplaint(IComplaintRepository repository)
         }
 
         var complaint = Complaint.Receive(reporterUserId, kind, trimmedDescription, courseId);
-        await repository.AddAsync(complaint, cancellationToken);
+        var audit = new AuditEvent(Guid.NewGuid(), complaint.Id, reporterUserId, ComplaintStatuses.Received,
+            null, complaint.CreatedAt);
+        await repository.AddAsync(complaint, audit, cancellationToken);
 
         return new RegisterComplaintResult(complaint, errors);
     }

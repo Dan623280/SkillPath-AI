@@ -13,6 +13,6 @@ public sealed record Complaint(
     {
         ArgumentOutOfRangeException.ThrowIfEqual(reporterUserId, Guid.Empty);
         return new Complaint(
-            Guid.NewGuid(), kind, description, courseId, "Recibida", DateTimeOffset.UtcNow, reporterUserId);
+            Guid.NewGuid(), kind, description, courseId, ComplaintStatuses.Received, DateTimeOffset.UtcNow, reporterUserId);
     }
 }

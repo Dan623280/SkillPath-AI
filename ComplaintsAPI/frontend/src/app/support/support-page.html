@@ -143,6 +143,26 @@
         </button>
       </header>
 
+      @if (view() === 'administration') {
+        <form class="support-filters" [formGroup]="filters" (ngSubmit)="applyFilters()" aria-label="Filtros de la bandeja">
+          <label>Estado
+            <select formControlName="status">
+              <option value="">Todos</option><option>Recibida</option><option>Clasificada</option>
+            </select>
+          </label>
+          <label>Tipo
+            <select formControlName="kind">
+              <option value="">Todos</option><option>Queja</option><option>Reclamo</option>
+            </select>
+          </label>
+          <label>Prioridad
+            <select formControlName="priority">
+              <option value="">Todas</option><option>Baja</option><option>Media</option><option>Alta</option>
+            </select>
+          </label>
+          <button class="secondary" type="submit" [disabled]="loading()">Aplicar filtros</button>
+        </form>
+      }
       <section class="card results" [attr.aria-busy]="loading()" aria-label="Incidencias registradas">
         @if (listError()) {
           <p role="alert" class="notice error">{{ listError() }}</p>
@@ -183,6 +203,10 @@
                             <div><dt>Autor</dt><dd>{{ complaint.reporterUserId }}</dd></div>
                           }
                         </dl>
+                        @if (session(); as account) {
+                          <app-complaint-review [complaint]="complaint" [token]="account.accessToken"
+                            [admin]="view() === 'administration'" (classified)="onClassified(complaint.id)" />
+                        }
                       </details>
                     </td>
                     <td>{{ complaint.kind }}</td>

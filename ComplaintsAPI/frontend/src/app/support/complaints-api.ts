@@ -29,6 +29,19 @@ export interface Complaint extends ComplaintDraft {
   reporterUserId: string | null;
 }
 
+export interface ComplaintFilter {
+  status: string;
+  kind: string;
+  priority: string;
+}
+
+export interface ComplaintHistoryEntry {
+  eventType: string;
+  createdAt: string;
+  details: string | null;
+  actorUserId: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ComplaintsApi {
   private readonly http = inject(HttpClient);
@@ -43,13 +56,30 @@ export class ComplaintsApi {
     });
   }
 
-  list(token: string, administration: boolean, offset: number, limit: number) {
+  list(token: string, administration: boolean, offset: number, limit: number, filter?: ComplaintFilter) {
     const url = administration ? '/api/complaints' : '/api/complaints/me';
-    const params = new HttpParams().set('offset', offset).set('limit', limit);
+    let params = new HttpParams().set('offset', offset).set('limit', limit);
+    if (administration && filter) {
+      for (const [key, value] of Object.entries(filter)) {
+        if (value) params = params.set(key, value);
+      }
+    }
 
     return this.http.get<Complaint[]>(url, {
       headers: this.authorize(token),
       params,
+    });
+  }
+
+  classify(token: string, id: string, classification: { module: string; priority: string }) {
+    return this.http.post('/api/complaints/' + id + '/classifications', classification, {
+      headers: this.authorize(token),
+    });
+  }
+
+  history(token: string, id: string) {
+    return this.http.get<ComplaintHistoryEntry[]>('/api/complaints/' + id + '/history', {
+      headers: this.authorize(token),
     });
   }
 
@@ -71,6 +101,8 @@ export function describeApiError(error: unknown): string {
       return 'No hay conexión con la API. Comprueba que ComplaintsAPI esté en ejecución.';
     case 401:
       return 'Tu sesión venció. Vuelve a iniciar sesión.';
+    case 409:
+      return 'El estado de la incidencia cambió. Actualiza la bandeja.';
     case 429:
       return 'Demasiados intentos. Espera un minuto antes de volver a probar.';
     case 403:

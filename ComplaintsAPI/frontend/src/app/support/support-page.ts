@@ -4,6 +4,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { ComplaintReview } from './complaint-review';
 import { Complaint, ComplaintKind, ComplaintsApi, SupportSession, describeApiError } from './complaints-api';
 
 type SupportView = 'report' | 'mine' | 'administration';
@@ -14,7 +15,7 @@ const COURSE_ID_PATTERN =
 
 @Component({
   selector: 'app-support-page',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, ComplaintReview],
   templateUrl: './support-page.html',
   styleUrl: './support-page.css',
 })
@@ -38,6 +39,12 @@ export class SupportPage {
   protected readonly formError = signal('');
   protected readonly offset = signal(0);
   protected readonly hasNext = signal(false);
+  protected readonly filters = new FormGroup({
+    status: new FormControl('', { nonNullable: true }),
+    kind: new FormControl('', { nonNullable: true }),
+    priority: new FormControl('', { nonNullable: true }),
+  });
+  private appliedFilters = this.filters.getRawValue();
   protected readonly credentials = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(254)] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(128)] }),
@@ -139,6 +146,11 @@ export class SupportPage {
     }
   }
 
+  protected applyFilters(): void {
+    this.appliedFilters = this.filters.getRawValue();
+    this.loadPage(0);
+  }
+
   protected loadPage(offset: number): void {
     const session = this.session();
     if (!session || this.view() === 'report') return;
@@ -146,7 +158,7 @@ export class SupportPage {
     this.pendingList?.unsubscribe();
     this.listError.set('');
     this.loading.set(true);
-    this.pendingList = this.api.list(session.accessToken, this.view() === 'administration', offset, this.pageSize + 1)
+    this.pendingList = this.api.list(session.accessToken, this.view() === 'administration', offset, this.pageSize + 1, this.appliedFilters)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: complaints => {
@@ -191,6 +203,11 @@ export class SupportPage {
           this.formError.set(describeApiError(error));
         },
       });
+  }
+
+  protected onClassified(id: string): void {
+    this.records.update(records => records.map(item => item.id === id ? { ...item, status: 'Clasificada' } : item));
+    if (this.appliedFilters.status || this.appliedFilters.priority) this.loadPage(0);
   }
 
   private storePage(complaints: Complaint[], offset: number): void {

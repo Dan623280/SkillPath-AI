@@ -29,3 +29,7 @@ button:disabled { cursor: not-allowed; opacity: .62; }
 .notice.error { background: #fff1f1; border: 1px solid #edb6b6; color: #842323; }
 .notice.success { background: #edf9f1; border: 1px solid #b6dfc5; color: #13542e; }
 .auth-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+
+.support-filters { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; margin-bottom: 1rem; }
+.support-filters label { display: grid; gap: .2rem; font-size: .88rem; }
+.support-filters select { min-width: 8rem; border: 1px solid #adbace; padding: .5rem; border-radius: .5rem; background: #fff; }

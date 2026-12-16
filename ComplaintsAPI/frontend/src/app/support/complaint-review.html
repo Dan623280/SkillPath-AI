@@ -1,0 +1,32 @@
+<section aria-label="Seguimiento de la incidencia">
+  @if (admin() && (complaint().status === 'Recibida' || complaint().status === 'Clasificada')) {
+    <form [formGroup]="form" (ngSubmit)="save()" aria-label="Clasificación manual">
+      <label>
+        Módulo
+        <select formControlName="module">
+          @for (module of modules; track module) { <option [value]="module">{{ module }}</option> }
+        </select>
+      </label>
+      <label>
+        Prioridad
+        <select formControlName="priority">
+          @for (priority of priorities; track priority) { <option [value]="priority">{{ priority }}</option> }
+        </select>
+      </label>
+      <button class="primary" type="submit" [disabled]="saving()">Guardar clasificación</button>
+    </form>
+  }
+  <p><button class="secondary" type="button" [disabled]="loading()" (click)="showHistory()">Ver historial</button></p>
+  @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+  @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+  @if (entries(); as history) {
+    <ol aria-label="Historial de la incidencia">
+      @for (entry of history; track $index) {
+        <li>
+          <strong>{{ entry.eventType }}</strong> · {{ entry.createdAt | date:'short' }}
+          @if (entry.details) { <div>{{ entry.details }}</div> }
+        </li>
+      }
+    </ol>
+  }
+</section>
