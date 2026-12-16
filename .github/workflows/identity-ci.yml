@@ -1,0 +1,45 @@
+name: Identity API CI
+on:
+  push:
+    branches: [feature/api-auth]
+    paths:
+      - 'src/Identity/**'
+      - '.github/workflows/identity-ci.yml'
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'src/Identity/**'
+      - '.github/workflows/identity-ci.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: identity_ci
+          POSTGRES_USER: identity_ci
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U identity_ci -d identity_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      IDENTITY_TEST_CONNECTION: Host=localhost;Port=5432;Database=identity_ci;Username=identity_ci;Password=disposable-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore src/Identity/Identity.slnx
+      - name: Build
+        run: dotnet build src/Identity/Identity.slnx --no-restore -c Release
+      - name: Unit and PostgreSQL integration tests
+        run: dotnet test src/Identity/Identity.slnx --no-build -c Release --logger "console;verbosity=normal"

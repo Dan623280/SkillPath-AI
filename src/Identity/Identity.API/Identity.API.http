@@ -1,0 +1,37 @@
+@host = http://localhost:5001
+
+GET {{host}}/health/live
+
+### Registro (sustituye las variables por datos de prueba locales).
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}",
+  "displayName": "Alumno demo"
+}
+
+### Inicio de sesión.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{testEmail}}",
+  "password": "{{testPassword}}"
+}
+
+### El token se obtiene al iniciar sesión; no se guarda en Git.
+GET {{host}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+
+### Perfil
+PATCH {{host}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{"displayName":"Nuevo nombre"}
+
+### Administración
+GET {{host}}/api/users?page=1&pageSize=20
+Authorization: Bearer {{adminAccessToken}}

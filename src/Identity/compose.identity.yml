@@ -1,0 +1,19 @@
+# Solo para desarrollo local independiente. En integración usar el PostgreSQL compartido.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: skillpath
+      POSTGRES_USER: skillpath_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD para desarrollo}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - identity_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillpath_local -d skillpath"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  identity_pgdata:
