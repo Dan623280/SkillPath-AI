@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/Billing/Billing.API/Billing.API.csproj" />
+  <Project Path="src/Billing/Billing.Application/Billing.Application.csproj" />
   <Project Path="src/Billing/Billing.Domain/Billing.Domain.csproj" />
 </Solution>

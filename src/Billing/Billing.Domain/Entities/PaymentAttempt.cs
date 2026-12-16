@@ -40,8 +40,7 @@ public class PaymentAttempt : BaseEntity
 
     public void MarkAsSuccessful()
     {
-        if (Status != PaymentStatus.Pending)
-            throw new DomainException("El intento de pago ya fue procesado.");
+        EnsurePending();
 
         Status = PaymentStatus.Succeeded;
         ProcessedAt = DateTime.UtcNow;
@@ -49,14 +48,22 @@ public class PaymentAttempt : BaseEntity
 
     public void MarkAsFailed(string reason)
     {
-        if (Status != PaymentStatus.Pending)
-            throw new DomainException("El intento de pago ya fue procesado.");
+        EnsurePending();
 
         if (string.IsNullOrWhiteSpace(reason))
             throw new DomainException("Debe indicar el motivo del fallo.");
 
+        if (reason.Length > 500)
+            throw new DomainException("El motivo del fallo no puede superar los 500 caracteres.");
+
         Status = PaymentStatus.Failed;
         FailureReason = reason;
         ProcessedAt = DateTime.UtcNow;
+    }
+
+    private void EnsurePending()
+    {
+        if (Status != PaymentStatus.Pending)
+            throw new DomainException("El intento de pago ya fue procesado.");
     }
 }

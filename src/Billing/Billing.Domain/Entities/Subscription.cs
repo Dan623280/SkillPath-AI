@@ -49,6 +49,17 @@ public class Subscription : BaseEntity
         CancelledAt = DateTime.UtcNow;
     }
 
+    public void Expire()
+    {
+        if (Status == SubscriptionStatus.Expired)
+            throw new DomainException("La suscripción ya está vencida.");
+
+        if (DateTime.UtcNow < EndDate)
+            throw new DomainException("La suscripción todavía está vigente.");
+
+        Status = SubscriptionStatus.Expired;
+    }
+
     public bool HasPremiumAccess()
     {
         DateTime currentDate = DateTime.UtcNow;
