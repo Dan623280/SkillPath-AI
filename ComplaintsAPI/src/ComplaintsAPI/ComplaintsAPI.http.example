@@ -1,0 +1,79 @@
+# Plantilla compartida. Copia el archivo como ComplaintsAPI.http y selecciona el entorno local de Rider.
+
+### Ejemplo de la plantilla
+GET http://localhost:5087/weatherforecast/
+Accept: application/json
+
+### Queja de texto sin curso relacionado, espera 201 y estado Recibida
+POST http://localhost:5087/api/complaints
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "kind": "Queja",
+  "description": "El curso de lógica y algoritmos no aparece en el catálogo."
+}
+
+### Reclamo con curso relacionado, espera 201
+POST http://localhost:5087/api/complaints
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "kind": "Reclamo",
+  "description": "El video principal del curso no se puede reproducir.",
+  "courseId": "78ab9717-deea-48c3-917a-8d617e25e0c1"
+}
+
+### Descripción corta, espera 400
+POST http://localhost:5087/api/complaints
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "kind": "Reclamo",
+  "description": "Corto"
+}
+
+### Tipo de solicitud inválido, espera 400
+POST http://localhost:5087/api/complaints
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "kind": "Otro",
+  "description": "El video principal del curso no se puede reproducir."
+}
+
+### Identificador de curso inválido, espera 400
+POST http://localhost:5087/api/complaints
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "kind": "Queja",
+  "description": "El curso no aparece en el catálogo.",
+  "courseId": "sin-formato"
+}
+
+### Mis solicitudes como alumno, espera 200 y solo quejas propias
+GET http://localhost:5087/api/complaints/me
+Authorization: Bearer {{studentToken}}
+Accept: application/json
+
+### Segundo alumno, espera 200 y no ve la queja de la primera cuenta
+GET http://localhost:5087/api/complaints/me
+Authorization: Bearer {{otherStudentToken}}
+Accept: application/json
+
+### Bandeja administrativa, espera 200
+GET http://localhost:5087/api/complaints?offset=0&limit=20
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Un alumno intenta abrir la bandeja administrativa, espera 403
+GET http://localhost:5087/api/complaints
+Authorization: Bearer {{studentToken}}
+
+### Petición sin token, espera 401
+GET http://localhost:5087/api/complaints/me

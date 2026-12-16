@@ -1,0 +1,20 @@
+name: skillpath-complaints
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: skillpath_support
+      POSTGRES_USER: skillpath_support
+      POSTGRES_PASSWORD: "${SKILLPATH_SUPPORT_DB_PASSWORD:?Define SKILLPATH_SUPPORT_DB_PASSWORD en el entorno local}"
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - support_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "skillpath_support", "-d", "skillpath_support"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  support_pgdata:

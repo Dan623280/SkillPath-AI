@@ -1,0 +1,210 @@
+<div class="workspace">
+  <aside class="sidebar" aria-label="Navegación de soporte">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>SkillPath <strong>AI</strong></span>
+    </div>
+
+    @if (session(); as account) {
+      <nav class="navigation" aria-label="Incidencias">
+        @if (account.role === 'Administrador') {
+          <button type="button" class="nav-item active" aria-current="page" (click)="show('administration')">
+            Bandeja administrativa
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="nav-item"
+            [class.active]="view() === 'report'"
+            [attr.aria-current]="view() === 'report' ? 'page' : null"
+            (click)="show('report')">
+            Nueva solicitud
+          </button>
+          <button
+            type="button"
+            class="nav-item"
+            [class.active]="view() === 'mine'"
+            [attr.aria-current]="view() === 'mine' ? 'page' : null"
+            (click)="show('mine')">
+            Mis solicitudes
+          </button>
+        }
+      </nav>
+      <div class="session-panel">
+        <span class="role-label">{{ account.role }}</span><span class="session-email">{{ account.email }}</span>
+        <button type="button" class="sign-out" (click)="disconnect()">Cambiar cuenta</button>
+      </div>
+    }
+  </aside>
+
+  <main class="main">
+    @if (!session()) {
+      <header class="page-header">
+        <p class="section-name">Soporte</p>
+        <h1>Centro de soporte</h1>
+        <p>Registra una incidencia o consulta el estado de tus solicitudes.</p>
+      </header>
+      <form class="card access-card" [formGroup]="credentials" (ngSubmit)="connect()">
+        <h2>{{ authMode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}</h2>
+        <div class="field">
+          <label for="support-email">Correo electrónico</label>
+          <input id="support-email" type="email" formControlName="email" autocomplete="username"
+            maxlength="254" />
+        </div>
+        <div class="field">
+          <label for="support-password">Contraseña</label>
+          <input id="support-password" type="password" formControlName="password" maxlength="128"
+            [attr.autocomplete]="authMode() === 'login' ? 'current-password' : 'new-password'"
+            [attr.aria-describedby]="authMode() === 'register' ? 'password-help' : null" />
+          @if (authMode() === 'register') {
+            <small id="password-help">Usa al menos 12 caracteres.</small>
+          }
+        </div>
+        @if (loginError()) {
+          <p class="notice error" role="alert">{{ loginError() }}</p>
+        }
+        <div class="auth-actions">
+          <button class="primary" type="submit" [disabled]="signingIn()">
+            {{ signingIn() ? 'Verificando…' : authMode() === 'login' ? 'Entrar' : 'Registrarme' }}
+          </button>
+          <button class="secondary" type="button" [disabled]="signingIn()"
+            (click)="setAuthMode(authMode() === 'login' ? 'register' : 'login')">
+            {{ authMode() === 'login' ? 'Crear cuenta' : 'Volver a iniciar sesión' }}
+          </button>
+        </div>
+      </form>
+    } @else if (view() === 'report') {
+      <header class="page-header">
+        <p class="section-name">Soporte</p>
+        <h1>Nueva solicitud</h1>
+        <p>Cuéntanos qué ocurrió en la plataforma.</p>
+      </header>
+
+      @if (created(); as complaint) {
+        <div class="notice success confirmation" role="status">
+          <div>
+            <strong>Solicitud registrada</strong>
+            <p class="record-id">{{ complaint.id }}</p>
+          </div>
+          <button type="button" class="secondary" (click)="show('mine')">Ver mis solicitudes</button>
+        </div>
+      }
+
+      <form class="card report-form" [formGroup]="complaintForm" (ngSubmit)="submitComplaint()">
+        <div class="field field-type">
+          <label for="complaint-kind">Tipo de solicitud</label>
+          <select id="complaint-kind" formControlName="kind">
+            <option value="Queja">Queja</option>
+            <option value="Reclamo">Reclamo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="complaint-description">Descripción</label>
+          <textarea id="complaint-description" formControlName="description" rows="6" maxlength="1000"
+            placeholder="Ej. El curso de algoritmos no aparece en el catálogo."
+            aria-describedby="description-help"
+            [attr.aria-invalid]="complaintForm.controls.description.touched && complaintForm.controls.description.invalid"></textarea>
+          <div class="field-hint">
+            <small id="description-help" [class.field-error]="complaintForm.controls.description.touched && complaintForm.controls.description.invalid">
+              Entre 10 y 1000 caracteres.
+            </small>
+            <small>{{ complaintForm.controls.description.value.length }} / 1000</small>
+          </div>
+        </div>
+        <div class="field">
+          <label for="complaint-course">Identificador del curso <span>(opcional)</span></label>
+          <input id="complaint-course" type="text" formControlName="courseId" spellcheck="false"
+            [attr.aria-invalid]="complaintForm.controls.courseId.touched && complaintForm.controls.courseId.invalid"
+            aria-describedby="course-help" />
+          <small id="course-help" [class.field-error]="complaintForm.controls.courseId.touched && complaintForm.controls.courseId.invalid">
+            Si lo conoces, introduce el UUID del curso.
+          </small>
+        </div>
+        @if (formError()) {
+          <p class="notice error" role="alert">{{ formError() }}</p>
+        }
+        <div class="form-actions">
+          <button class="primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Enviando…' : 'Enviar solicitud' }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <header class="page-header list-header">
+        <div>
+          <p class="section-name">Soporte</p>
+          <h1>{{ view() === 'administration' ? 'Bandeja administrativa' : 'Mis solicitudes' }}</h1>
+          <p>
+            {{ view() === 'administration' ? 'Consulta las incidencias registradas en la plataforma.' : 'Consulta el estado de las incidencias que has enviado.' }}
+          </p>
+        </div>
+        <button type="button" class="secondary" [disabled]="loading()" (click)="loadPage(offset())">
+          Actualizar
+        </button>
+      </header>
+
+      <section class="card results" [attr.aria-busy]="loading()" aria-label="Incidencias registradas">
+        @if (listError()) {
+          <p role="alert" class="notice error">{{ listError() }}</p>
+        }
+        @if (loading()) {
+          <p class="empty-state" role="status">Cargando solicitudes…</p>
+        } @else if (!listError() && records().length === 0) {
+          <div class="empty-state">
+            <h2>No hay solicitudes</h2>
+            @if (view() === 'mine' && offset() === 0) {
+              <p>Las incidencias que envíes aparecerán aquí.</p>
+              <button type="button" class="secondary" (click)="show('report')">Crear solicitud</button>
+            }
+          </div>
+        } @else if (records().length > 0) {
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de incidencias">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Solicitud</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Registrada</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (complaint of records(); track complaint.id) {
+                  <tr>
+                    <td>
+                      <details>
+                        <summary>{{ complaint.description }}</summary>
+                        <dl class="record-details">
+                          <div><dt>ID de solicitud</dt><dd>{{ complaint.id }}</dd></div>
+                          @if (complaint.courseId) {
+                            <div><dt>Curso</dt><dd>{{ complaint.courseId }}</dd></div>
+                          }
+                          @if (view() === 'administration' && complaint.reporterUserId) {
+                            <div><dt>Autor</dt><dd>{{ complaint.reporterUserId }}</dd></div>
+                          }
+                        </dl>
+                      </details>
+                    </td>
+                    <td>{{ complaint.kind }}</td>
+                    <td><span class="status">{{ complaint.status }}</span></td>
+                    <td><time [attr.datetime]="complaint.createdAt">{{ complaint.createdAt | date:'mediumDate' }}</time></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (offset() > 0 || hasNext()) {
+          <div class="pagination" aria-label="Páginas de solicitudes">
+            <button type="button" class="secondary" [disabled]="loading() || offset() === 0"
+              (click)="loadPage(offset() - pageSize)">Anterior</button>
+            <span>Página {{ offset() / pageSize + 1 }}</span>
+            <button type="button" class="secondary" [disabled]="loading() || !hasNext()"
+              (click)="loadPage(offset() + pageSize)">Siguiente</button>
+          </div>
+        }
+      </section>
+    }
+  </main>
+</div>

@@ -1,0 +1,85 @@
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+
+export type ComplaintKind = 'Queja' | 'Reclamo';
+export type SupportRole = 'Alumno' | 'Profesor' | 'Administrador';
+
+export interface SupportSession {
+  accessToken: string;
+  expiresAt: string;
+  email: string;
+  role: SupportRole;
+}
+
+export interface AccountCredentials {
+  email: string;
+  password: string;
+}
+
+export interface ComplaintDraft {
+  kind: ComplaintKind;
+  description: string;
+  courseId: string | null;
+}
+
+export interface Complaint extends ComplaintDraft {
+  id: string;
+  status: string;
+  createdAt: string;
+  reporterUserId: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ComplaintsApi {
+  private readonly http = inject(HttpClient);
+
+  signIn(mode: 'login' | 'register', credentials: AccountCredentials) {
+    return this.http.post<SupportSession>('/api/local-auth/' + mode, credentials);
+  }
+
+  create(token: string, draft: ComplaintDraft) {
+    return this.http.post<Complaint>('/api/complaints', draft, {
+      headers: this.authorize(token),
+    });
+  }
+
+  list(token: string, administration: boolean, offset: number, limit: number) {
+    const url = administration ? '/api/complaints' : '/api/complaints/me';
+    const params = new HttpParams().set('offset', offset).set('limit', limit);
+
+    return this.http.get<Complaint[]>(url, {
+      headers: this.authorize(token),
+      params,
+    });
+  }
+
+  private authorize(token: string): HttpHeaders {
+    return new HttpHeaders({ Authorization: 'Bearer ' + token });
+  }
+}
+
+export function describeApiError(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return 'Ocurrió un error inesperado. Intenta de nuevo.';
+  }
+
+  switch (error.status) {
+    case 0:
+    case 502:
+    case 503:
+    case 504:
+      return 'No hay conexión con la API. Comprueba que ComplaintsAPI esté en ejecución.';
+    case 401:
+      return 'Tu sesión venció. Vuelve a iniciar sesión.';
+    case 429:
+      return 'Demasiados intentos. Espera un minuto antes de volver a probar.';
+    case 403:
+      return 'La cuenta conectada no tiene permiso para realizar esta acción.';
+    case 400: {
+      const errors = error.error?.errors as Record<string, string[]> | undefined;
+      return (errors && Object.values(errors).flat()[0]) || 'Revisa los datos de la solicitud.';
+    }
+    default:
+      return 'La API no pudo completar la solicitud. Intenta de nuevo.';
+  }
+}

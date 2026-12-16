@@ -1,0 +1,128 @@
+using ComplaintsAPI.Application.Complaints;
+using ComplaintsAPI.Infrastructure.Complaints;
+using ComplaintsAPI.Infrastructure.LocalIdentity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+var connectionString = builder.Configuration.GetConnectionString("Support");
+var localSigningSecret = builder.Configuration["LocalIdentity:SigningKey"];
+var useLocalAccounts = builder.Environment.IsDevelopment()
+    && !string.IsNullOrWhiteSpace(connectionString)
+    && !string.IsNullOrWhiteSpace(localSigningSecret);
+
+builder.Services.AddControllers();
+var authentication = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(ConfigureBearer);
+
+if (useLocalAccounts)
+{
+    var signingKey = new SymmetricSecurityKey(Convert.FromBase64String(localSigningSecret!));
+    authentication.AddJwtBearer(LocalAccessTokens.Scheme, options =>
+    {
+        ConfigureBearer(options);
+        options.TokenValidationParameters.ValidIssuer = LocalAccessTokens.Issuer;
+        options.TokenValidationParameters.ValidAudience = LocalAccessTokens.Audience;
+        options.TokenValidationParameters.IssuerSigningKey = signingKey;
+        options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.HmacSha256];
+        options.TokenValidationParameters.ClockSkew = TimeSpan.Zero;
+    });
+
+    builder.Services.AddAuthorization(options => options.DefaultPolicy = new AuthorizationPolicyBuilder(
+        JwtBearerDefaults.AuthenticationScheme, LocalAccessTokens.Scheme).RequireAuthenticatedUser().Build());
+    builder.Services.AddSingleton(new LocalAccessTokens(signingKey));
+    builder.Services.AddSingleton<IPasswordHasher<LocalAccount>, PasswordHasher<LocalAccount>>();
+    builder.Services.AddScoped<LocalAccounts>();
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.AddFixedWindowLimiter(LocalIdentityEndpoints.RateLimitPolicy, limit =>
+        {
+            limit.PermitLimit = 20;
+            limit.Window = TimeSpan.FromMinutes(1);
+        });
+    });
+}
+else
+{
+    builder.Services.AddAuthorization();
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Configura la conexión ConnectionStrings:Support.");
+    }
+
+    builder.Services.AddSingleton<IComplaintRepository, InMemoryComplaintStore>();
+}
+else
+{
+    builder.Services.AddDbContext<ComplaintsDbContext>(options =>
+        options.UseNpgsql(connectionString, postgres =>
+            postgres.MigrationsHistoryTable("__EFMigrationsHistory", ComplaintsDbContext.Schema)));
+    builder.Services.AddScoped<IComplaintRepository, PostgresComplaintRepository>();
+}
+builder.Services.AddScoped<RegisterComplaint>();
+builder.Services.AddScoped<ListComplaints>();
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+if (useLocalAccounts && app.Configuration.GetValue<bool>("LocalIdentity:ProvisionAdmin"))
+{
+    var email = app.Configuration["LocalIdentity:AdminEmail"]
+        ?? throw new InvalidOperationException("Falta el correo del administrador local.");
+    var password = app.Configuration["LocalIdentity:AdminPassword"]
+        ?? throw new InvalidOperationException("Falta la contraseña del administrador local.");
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<LocalAccounts>()
+        .ProvisionAdministratorAsync(email, password, CancellationToken.None);
+    return;
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+
+if (useLocalAccounts)
+{
+    app.UseRateLimiter();
+    app.MapLocalIdentity();
+}
+
+app.UseAuthorization();
+app.MapControllers();
+app.Run();
+
+static void ConfigureBearer(JwtBearerOptions options)
+{
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters.RoleClaimType = "role";
+    options.TokenValidationParameters.ValidateIssuer = true;
+    options.TokenValidationParameters.ValidateAudience = true;
+    options.TokenValidationParameters.ValidateIssuerSigningKey = true;
+    options.TokenValidationParameters.ValidateLifetime = true;
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = context =>
+        {
+            var subjects = context.Principal?.FindAll("sub").ToArray() ?? [];
+            if (subjects.Length != 1 || !Guid.TryParse(subjects[0].Value, out var userId) || userId == Guid.Empty)
+            {
+                context.Fail("El token debe identificar un usuario con un UUID.");
+            }
+
+            return Task.CompletedTask;
+        }
+    };
+}
