@@ -1,5 +1,5 @@
 <section aria-label="Seguimiento de la incidencia">
-  @if (admin() && (complaint().status === 'Recibida' || complaint().status === 'Clasificada')) {
+  @if (admin() && (complaint().status === 'Recibida' || complaint().status === 'Clasificada' || complaint().status === 'Revisión manual')) {
     <form [formGroup]="form" (ngSubmit)="save()" aria-label="Clasificación manual">
       <label>
         Módulo

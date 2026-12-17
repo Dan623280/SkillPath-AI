@@ -8,7 +8,8 @@ public sealed record Classification(
     string Priority,
     decimal? Confidence,
     Guid? ClassifiedByUserId,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? Summary = null);
 
 public sealed record RepairProposal(
     Guid Id,

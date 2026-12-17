@@ -98,6 +98,11 @@ namespace ComplaintsAPI.Infrastructure.Complaints.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("priority");
 
+                    b.Property<string>("Summary")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("summary");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ComplaintId", "CreatedAt");

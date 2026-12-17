@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using ComplaintsAPI.Application.Complaints;
 using ComplaintsAPI.Infrastructure.Complaints;
 using ComplaintsAPI.Infrastructure.LocalIdentity;
@@ -69,6 +70,17 @@ else
             postgres.MigrationsHistoryTable("__EFMigrationsHistory", ComplaintsDbContext.Schema)));
     builder.Services.AddScoped<IComplaintRepository, PostgresComplaintRepository>();
 }
+var groqApiKey = builder.Configuration["Groq:ApiKey"];
+if (!string.IsNullOrWhiteSpace(groqApiKey))
+{
+    builder.Services.AddHttpClient<IComplaintClassifier, GroqComplaintClassifier>(client =>
+    {
+        client.BaseAddress = new Uri("https://api.groq.com/openai/v1/");
+        client.Timeout = TimeSpan.FromSeconds(10);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groqApiKey);
+    });
+}
+
 builder.Services.AddScoped<RegisterComplaint>();
 builder.Services.AddScoped<ListComplaints>();
 builder.Services.AddScoped<ClassifyComplaint>();

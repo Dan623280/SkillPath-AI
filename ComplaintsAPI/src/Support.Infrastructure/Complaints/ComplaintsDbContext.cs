@@ -50,6 +50,7 @@ public sealed class ComplaintsDbContext(DbContextOptions<ComplaintsDbContext> op
         classification.Property(item => item.Confidence).HasColumnName("confidence").HasPrecision(5, 4);
         classification.Property(item => item.ClassifiedByUserId).HasColumnName("classified_by_user_id");
         classification.Property(item => item.CreatedAt).HasColumnName("created_at");
+        classification.Property(item => item.Summary).HasColumnName("summary").HasMaxLength(200);
         classification.HasIndex(item => new { item.ComplaintId, item.CreatedAt });
         classification.HasOne<Complaint>().WithMany().HasForeignKey(item => item.ComplaintId)
             .OnDelete(DeleteBehavior.Restrict);

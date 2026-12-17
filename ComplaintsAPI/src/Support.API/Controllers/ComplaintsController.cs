@@ -17,6 +17,8 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
     private Guid CurrentUserId => Guid.Parse(User.FindFirst("sub")!.Value);
 
     [HttpPost]
+    [EndpointSummary("Registrar una incidencia")]
+    [EndpointDescription("Guarda el reporte antes de consultar a la IA. Una sugerencia dudosa o sin respuesta pasa a revisión manual.")]
     [Authorize(Roles = ReporterRoles)]
     [ProducesResponseType<Complaint>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -49,13 +51,15 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
     }
 
     [HttpGet]
+    [EndpointSummary("Consultar la bandeja administrativa")]
+    [EndpointDescription("Permite filtrar por estado, tipo y prioridad. Incluye el estado Revisión manual.")]
     [Authorize(Roles = "Administrador")]
     public async Task<ActionResult<IReadOnlyList<Complaint>>> GetForAdministration(
         [FromQuery] ComplaintPageQuery page, [FromQuery] string? status, [FromQuery] string? kind,
         [FromQuery] string? priority, CancellationToken cancellationToken)
     {
-        if (status is not (null or ComplaintStatuses.Received or ComplaintStatuses.Classified))
-            ModelState.AddModelError(nameof(status), "Selecciona Recibida o Clasificada.");
+        if (status is not (null or ComplaintStatuses.Received or ComplaintStatuses.Classified or ComplaintStatuses.ManualReview))
+            ModelState.AddModelError(nameof(status), "Selecciona Recibida, Clasificada o Revisión manual.");
         if (kind is not (null or "Queja" or "Reclamo"))
             ModelState.AddModelError(nameof(kind), "Selecciona Queja o Reclamo.");
         if (priority is not null && !ClassifyComplaint.IsPriority(priority))
@@ -67,6 +71,8 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
     }
 
     [HttpPost("{id:guid}/classifications")]
+    [EndpointSummary("Confirmar o corregir una clasificación")]
+    [EndpointDescription("Guarda la decisión del administrador. Al corregir una incidencia en revisión, deja un evento visible para el autor.")]
     [Authorize(Roles = "Administrador")]
     public async Task<ActionResult<Classification>> Classify(Guid id, ClassifyComplaintRequest request,
         CancellationToken cancellationToken)
@@ -84,6 +90,8 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
     }
 
     [HttpGet("{id:guid}/history")]
+    [EndpointSummary("Consultar el historial de una incidencia")]
+    [EndpointDescription("El autor ve eventos públicos. Administración puede ver el resumen y los detalles de clasificación.")]
     [Authorize(Roles = ReporterRoles + ",Administrador")]
     public async Task<ActionResult<IReadOnlyList<ComplaintHistoryEntry>>> GetHistory(Guid id,
         CancellationToken cancellationToken)

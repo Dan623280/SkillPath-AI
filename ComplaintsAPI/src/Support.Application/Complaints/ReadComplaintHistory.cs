@@ -27,7 +27,7 @@ public sealed class ReadComplaintHistory(IComplaintRepository repository)
         }
 
         entries.AddRange(history
-            .Where(entry => isAdmin || entry.EventType is ComplaintStatuses.Received or ComplaintStatuses.Classified)
+            .Where(entry => isAdmin || entry.EventType is ComplaintStatuses.Received or ComplaintStatuses.Classified or ComplaintStatuses.ManualReview)
             .Select(entry => new ComplaintHistoryEntry(entry.EventType, entry.CreatedAt,
                 isAdmin ? entry.Details : null, isAdmin ? entry.ActorUserId : null)));
 

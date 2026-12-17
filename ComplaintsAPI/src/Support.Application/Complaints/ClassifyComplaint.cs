@@ -8,14 +8,12 @@ public sealed record ClassificationResult(ClassificationOutcome Outcome, Classif
 
 public sealed class ClassifyComplaint(IComplaintRepository repository)
 {
-    private static readonly string[] Modules = ["Identity", "Billing", "Learning", "Assessment", "Tutors", "Support", "Otro"];
-
-    public static bool IsPriority(string? value) => value is "Baja" or "Media" or "Alta";
+    public static bool IsPriority(string? value) => value is not null && ComplaintSuggestion.Priorities.Contains(value);
 
     public async Task<ClassificationResult> ExecuteAsync(Guid id, Guid actorId, string module, string priority,
         CancellationToken cancellationToken)
     {
-        if (!Modules.Contains(module) || !IsPriority(priority))
+        if (!ComplaintSuggestion.Modules.Contains(module) || !IsPriority(priority))
         {
             return new(ClassificationOutcome.InvalidInput);
         }
@@ -33,12 +31,12 @@ public sealed class ClassifyComplaint(IComplaintRepository repository)
 
         var now = DateTimeOffset.UtcNow;
         var classification = new Classification(Guid.NewGuid(), id, module, complaint.Kind, priority, null, actorId, now);
-        var eventType = complaint.Status == ComplaintStatuses.Received
-            ? ComplaintStatuses.Classified : "Clasificación actualizada";
+        var eventType = complaint.Status == ComplaintStatuses.Classified
+            ? "Clasificación actualizada" : ComplaintStatuses.Classified;
         var audit = new AuditEvent(Guid.NewGuid(), id, actorId, eventType,
             $"Módulo: {module}. Prioridad: {priority}.", now);
 
         var saved = await repository.SaveClassificationAsync(classification, complaint.Status, audit, cancellationToken);
-        return saved is null ? new(ClassificationOutcome.StateConflict) : new(ClassificationOutcome.Saved, saved);
+        return saved is null ? new(ClassificationOutcome.StateConflict) : new(ClassificationOutcome.Saved, saved.Classification);
     }
 }

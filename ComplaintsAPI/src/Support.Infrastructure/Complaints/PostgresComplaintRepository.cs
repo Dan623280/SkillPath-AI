@@ -41,24 +41,24 @@ public sealed class PostgresComplaintRepository(ComplaintsDbContext dbContext) :
         await dbContext.Set<AuditEvent>().AsNoTracking().Where(entry => entry.ComplaintId == id)
             .OrderBy(entry => entry.CreatedAt).ThenBy(entry => entry.Id).ToListAsync(cancellationToken);
 
-    public async Task<Classification?> SaveClassificationAsync(
-        Classification classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken)
+    public async Task<ClassificationSaveResult?> SaveClassificationAsync(
+        Classification? classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken)
     {
+        var status = ComplaintStatuses.AfterClassification(classification);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var updated = await dbContext.Complaints
-            .Where(item => item.Id == classification.ComplaintId && item.Status == expectedStatus)
-            .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, ComplaintStatuses.Classified),
-                cancellationToken);
+            .Where(item => item.Id == auditEvent.ComplaintId && item.Status == expectedStatus)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), cancellationToken);
 
         if (updated == 0) return null;
 
         // La actualización serializa a los escritores de esta incidencia antes de fechar la clasificación.
         var now = DateTimeOffset.UtcNow;
-        var saved = classification with { CreatedAt = now };
-        dbContext.Set<Classification>().Add(saved);
+        var saved = classification is null ? null : classification with { CreatedAt = now };
+        if (saved is not null) dbContext.Set<Classification>().Add(saved);
         dbContext.Set<AuditEvent>().Add(auditEvent with { CreatedAt = now });
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return saved;
+        return new ClassificationSaveResult(status, saved);
     }
 }

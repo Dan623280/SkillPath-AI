@@ -62,21 +62,22 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
         }
     }
 
-    public Task<Classification?> SaveClassificationAsync(
-        Classification classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken)
+    public Task<ClassificationSaveResult?> SaveClassificationAsync(
+        Classification? classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
         {
-            if (!complaints.TryGetValue(classification.ComplaintId, out var item) || item.Status != expectedStatus)
-                return Task.FromResult<Classification?>(null);
+            if (!complaints.TryGetValue(auditEvent.ComplaintId, out var item) || item.Status != expectedStatus)
+                return Task.FromResult<ClassificationSaveResult?>(null);
 
             var now = DateTimeOffset.UtcNow;
-            var saved = classification with { CreatedAt = now };
-            complaints[item.Id] = item with { Status = ComplaintStatuses.Classified };
-            classifications.Add(saved);
+            var saved = classification is null ? null : classification with { CreatedAt = now };
+            var status = ComplaintStatuses.AfterClassification(classification);
+            complaints[item.Id] = item with { Status = status };
+            if (saved is not null) classifications.Add(saved);
             history.Add(auditEvent with { CreatedAt = now });
-            return Task.FromResult<Classification?>(saved);
+            return Task.FromResult<ClassificationSaveResult?>(new(status, saved));
         }
     }
 }
