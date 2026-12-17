@@ -1,7 +1,9 @@
 # Assessment.API — SkillPath AI
 
 Microservicio de **Evaluaciones y progreso** (puerto `5004`, esquema PostgreSQL `assessment`).
-Responsable: Sebastián (`smendozaviloria9-creator`) · Rama: `feature/assessment` → PR a `develop`.
+
+**Desarrollado por:** Sebastián (`smendozaviloria9-creator`)  
+**Rama:** `feature/assessment` → PR a `develop`
 
 ## Estructura (Clean Architecture)
 
@@ -64,3 +66,7 @@ docker run -p 5004:5004 -e ConnectionStrings__AssessmentDb="..." -e Jwt__PublicK
 - `PUT /api/submissions/{id}/evaluate` — Profesor/Administrador evalúa una entrega con los criterios del reto.
 - `GET /api/challenges/{id}/submissions` — entregas de un reto (staff).
 - `POST /api/feedback` admite `attemptId`, `submissionId` o `understandingCheckId` + `understandingCheckResponseId`.
+
+## Autor
+
+- **Sebastián** ([@smendozaviloria9-creator](https://github.com/smendozaviloria9-creator)) — Desarrollo e implementación del microservicio `Assessment.API`.
