@@ -30,6 +30,10 @@ public class Subscription : BaseEntity
         if (planId == Guid.Empty)
             throw new DomainException("El plan es obligatorio.");
 
+        if (startDate.Kind != DateTimeKind.Utc ||
+            endDate.Kind != DateTimeKind.Utc)
+            throw new DomainException("Las fechas deben estar expresadas en UTC.");
+
         if (endDate <= startDate)
             throw new DomainException("La fecha de finalización debe ser posterior a la fecha de inicio.");
 

@@ -18,10 +18,7 @@ public class PaymentAttempt : BaseEntity
 
     public string? FailureReason { get; private set; }
 
-    public PaymentAttempt(
-        Guid userId,
-        Guid planId,
-        decimal amount)
+    public PaymentAttempt(Guid userId, Guid planId, decimal amount)
     {
         if (userId == Guid.Empty)
             throw new DomainException("El usuario es obligatorio.");

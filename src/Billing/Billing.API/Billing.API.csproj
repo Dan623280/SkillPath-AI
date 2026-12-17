@@ -4,11 +4,17 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
+        <UserSecretsId>5f69fdf5-76bb-4d91-96bc-047956eb22fa</UserSecretsId>
     </PropertyGroup>
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16"/>
         <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Billing.Application\Billing.Application.csproj" />
+      <ProjectReference Include="..\Billing.Infrastructure\Billing.Infrastructure.csproj" />
     </ItemGroup>
 
 </Project>
