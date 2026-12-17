@@ -50,6 +50,11 @@ export class SupportPage {
     password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(128)] }),
   });
   protected readonly complaintForm = new FormGroup({
+    title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/.*\S.*/), Validators.maxLength(120)] }),
+    affectedFunctionality: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/.*\S.*/), Validators.maxLength(120)],
+    }),
     kind: new FormControl<ComplaintKind>('Queja', { nonNullable: true }),
     description: new FormControl('', { nonNullable: true, validators: [
       control => {
@@ -184,11 +189,13 @@ export class SupportPage {
       return;
     }
 
-    const { kind, description, courseId } = this.complaintForm.getRawValue();
+    const { kind, title, description, affectedFunctionality, courseId } = this.complaintForm.getRawValue();
     this.saving.set(true);
     this.pendingSave = this.api.create(session.accessToken, {
       kind,
+      title: title.trim(),
       description: description.trim(),
+      affectedFunctionality: affectedFunctionality.trim(),
       courseId: courseId.trim() || null,
     }).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

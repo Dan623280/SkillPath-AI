@@ -18,7 +18,7 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
 
     [HttpPost]
     [EndpointSummary("Registrar una incidencia")]
-    [EndpointDescription("Guarda el reporte antes de consultar a la IA. Una sugerencia dudosa o sin respuesta pasa a revisión manual.")]
+    [EndpointDescription("Requiere título, descripción y funcionalidad afectada. El título y la funcionalidad admiten hasta 120 caracteres. Guarda el reporte antes de consultar a la IA.")]
     [Authorize(Roles = ReporterRoles)]
     [ProducesResponseType<Complaint>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -26,7 +26,8 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
         CreateComplaintRequest request, CancellationToken cancellationToken)
     {
         var result = await registerComplaint.ExecuteAsync(
-            CurrentUserId, request.Kind, request.Description, request.CourseId, cancellationToken);
+            CurrentUserId, request.Kind, request.Title, request.Description, request.AffectedFunctionality,
+            request.CourseId, cancellationToken);
 
         if (result.Complaint is { } complaint)
         {

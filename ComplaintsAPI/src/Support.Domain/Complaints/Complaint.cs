@@ -7,12 +7,19 @@ public sealed record Complaint(
     Guid? CourseId,
     string Status,
     DateTimeOffset CreatedAt,
-    Guid? ReporterUserId)
+    Guid? ReporterUserId,
+    string? Title = null,
+    string? AffectedFunctionality = null)
 {
-    public static Complaint Receive(Guid reporterUserId, string kind, string description, Guid? courseId)
+    public const int MaxTitleLength = 120;
+    public const int MaxAffectedFunctionalityLength = 120;
+
+    public static Complaint Receive(Guid reporterUserId, string kind, string title, string description,
+        string affectedFunctionality, Guid? courseId)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(reporterUserId, Guid.Empty);
         return new Complaint(
-            Guid.NewGuid(), kind, description, courseId, ComplaintStatuses.Received, DateTimeOffset.UtcNow, reporterUserId);
+            Guid.NewGuid(), kind, description, courseId, ComplaintStatuses.Received, DateTimeOffset.UtcNow, reporterUserId,
+            title, affectedFunctionality);
     }
 }

@@ -67,7 +67,7 @@ public sealed class AutomaticClassificationTests
         });
 
         var result = await new RegisterComplaint(repository, classifier).ExecuteAsync(
-            author, "Queja", Description, null, CancellationToken.None);
+            author, "Queja", "Curso ausente", Description, "Catálogo de cursos", null, CancellationToken.None);
         Assert.Equal(ComplaintStatuses.Classified, result.Complaint!.Status);
         Assert.Empty(await new ListComplaints(repository).ForAdministrationAsync(
             0, 10, new(Priority: "Baja"), CancellationToken.None));
@@ -85,7 +85,7 @@ public sealed class AutomaticClassificationTests
             return suggestion;
         });
         var result = await new RegisterComplaint(repository, classifier).ExecuteAsync(
-            author, "Queja", Description, null, CancellationToken.None);
+            author, "Queja", "Curso ausente", Description, "Catálogo de cursos", null, CancellationToken.None);
         return Assert.IsType<Complaint>(result.Complaint);
     }
 

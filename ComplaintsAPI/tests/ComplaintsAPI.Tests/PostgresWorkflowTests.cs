@@ -2,6 +2,8 @@ using ComplaintsAPI.Application.Complaints;
 using ComplaintsAPI.Domain.Complaints;
 using ComplaintsAPI.Infrastructure.Complaints;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 
 namespace ComplaintsAPI.Tests;
@@ -34,13 +36,25 @@ public sealed class PostgresWorkflowTests
 
             await using (var setup = new ComplaintsDbContext(options))
             {
+                var legacyId = Guid.NewGuid();
+                var migrator = setup.GetService<IMigrator>();
+                await migrator.MigrateAsync("20261216235643_AddClassificationSummary");
+                await setup.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO support.complaints (id, kind, description, status, created_at, reporter_user_id)
+                    VALUES ({legacyId}, {"Queja"}, {"Incidencia creada antes de HU-26."},
+                            {ComplaintStatuses.Received}, {DateTimeOffset.UtcNow}, {userId})
+                    """);
                 await setup.Database.MigrateAsync();
+                var legacy = await setup.Complaints.AsNoTracking().SingleAsync(item => item.Id == legacyId);
+                Assert.Equal("Incidencia creada antes de HU-26.", legacy.Description);
+                Assert.Null(legacy.Title);
+                Assert.Null(legacy.AffectedFunctionality);
                 var repository = new PostgresComplaintRepository(setup);
                 var register = new RegisterComplaint(repository);
                 first = Assert.IsType<Complaint>((await register.ExecuteAsync(
-                    userId, "Queja", "El primer curso aparece vacío en el catálogo.", null, CancellationToken.None)).Complaint);
+                    userId, "Queja", "Primer curso", "El primer curso aparece vacío en el catálogo.", "Catálogo", null, CancellationToken.None)).Complaint);
                 second = Assert.IsType<Complaint>((await register.ExecuteAsync(
-                    userId, "Queja", "El segundo curso aparece vacío en el catálogo.", null, CancellationToken.None)).Complaint);
+                    userId, "Queja", "Segundo curso", "El segundo curso aparece vacío en el catálogo.", "Catálogo", null, CancellationToken.None)).Complaint);
                 receivedAuditId = Assert.Single(await repository.ReadHistoryAsync(second.Id, CancellationToken.None)).Id;
             }
 
@@ -72,6 +86,9 @@ public sealed class PostgresWorkflowTests
                     (await repository.FindAsync(first.Id, userId, CancellationToken.None))!.Status);
                 Assert.Equal(2, (await repository.ReadHistoryAsync(first.Id, CancellationToken.None)).Count);
                 Assert.Single(await verification.Set<Classification>().Where(item => item.ComplaintId == first.Id).ToListAsync());
+                var stored = await repository.FindAsync(first.Id, userId, CancellationToken.None);
+                Assert.Equal("Primer curso", stored!.Title);
+                Assert.Equal("Catálogo", stored.AffectedFunctionality);
                 Assert.Equal(ComplaintStatuses.Received,
                     (await repository.FindAsync(second.Id, userId, CancellationToken.None))!.Status);
                 Assert.Single(await repository.ReadHistoryAsync(second.Id, CancellationToken.None));

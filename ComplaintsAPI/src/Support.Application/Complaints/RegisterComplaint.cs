@@ -5,11 +5,24 @@ namespace ComplaintsAPI.Application.Complaints;
 public sealed class RegisterComplaint(IComplaintRepository repository, IComplaintClassifier? classifier = null)
 {
     public async Task<RegisterComplaintResult> ExecuteAsync(
-        Guid reporterUserId, string kind, string description, Guid? courseId,
-        CancellationToken cancellationToken)
+        Guid reporterUserId, string kind, string title, string description, string affectedFunctionality,
+        Guid? courseId, CancellationToken cancellationToken)
     {
+        var trimmedTitle = title.Trim();
         var trimmedDescription = description.Trim();
+        var trimmedFunctionality = affectedFunctionality.Trim();
         var errors = new Dictionary<string, string>();
+
+        if (trimmedTitle.Length is 0 or > Complaint.MaxTitleLength)
+        {
+            errors.Add("title", $"Escribe un título de entre 1 y {Complaint.MaxTitleLength} caracteres.");
+        }
+
+        if (trimmedFunctionality.Length is 0 or > Complaint.MaxAffectedFunctionalityLength)
+        {
+            errors.Add("affectedFunctionality",
+                $"Indica la funcionalidad afectada en un máximo de {Complaint.MaxAffectedFunctionalityLength} caracteres.");
+        }
 
         if (kind is not ("Queja" or "Reclamo"))
         {
@@ -31,7 +44,8 @@ public sealed class RegisterComplaint(IComplaintRepository repository, IComplain
             return new RegisterComplaintResult(null, errors);
         }
 
-        var complaint = Complaint.Receive(reporterUserId, kind, trimmedDescription, courseId);
+        var complaint = Complaint.Receive(reporterUserId, kind, trimmedTitle, trimmedDescription,
+            trimmedFunctionality, courseId);
         var audit = new AuditEvent(Guid.NewGuid(), complaint.Id, reporterUserId, ComplaintStatuses.Received,
             null, complaint.CreatedAt);
         await repository.AddAsync(complaint, audit, cancellationToken);

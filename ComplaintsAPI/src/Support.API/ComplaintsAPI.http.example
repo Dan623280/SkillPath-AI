@@ -4,13 +4,15 @@
 GET http://localhost:5006/weatherforecast/
 Accept: application/json
 
-### Queja de texto sin curso relacionado, espera 201 y estado Recibida
+### Queja de texto sin curso relacionado, espera 201 con identificador y fecha
 POST http://localhost:5006/api/complaints
 Authorization: Bearer {{studentToken}}
 Content-Type: application/json
 
 {
   "kind": "Queja",
+  "title": "Problema en un curso",
+  "affectedFunctionality": "Catálogo de cursos",
   "description": "El curso de lógica y algoritmos no aparece en el catálogo."
 }
 
@@ -21,6 +23,8 @@ Content-Type: application/json
 
 {
   "kind": "Reclamo",
+  "title": "Problema en un curso",
+  "affectedFunctionality": "Catálogo de cursos",
   "description": "El video principal del curso no se puede reproducir.",
   "courseId": "78ab9717-deea-48c3-917a-8d617e25e0c1"
 }
@@ -32,6 +36,8 @@ Content-Type: application/json
 
 {
   "kind": "Reclamo",
+  "title": "Problema en un curso",
+  "affectedFunctionality": "Catálogo de cursos",
   "description": "Corto"
 }
 
@@ -42,6 +48,8 @@ Content-Type: application/json
 
 {
   "kind": "Otro",
+  "title": "Problema en un curso",
+  "affectedFunctionality": "Catálogo de cursos",
   "description": "El video principal del curso no se puede reproducir."
 }
 
@@ -52,6 +60,8 @@ Content-Type: application/json
 
 {
   "kind": "Queja",
+  "title": "Problema en un curso",
+  "affectedFunctionality": "Catálogo de cursos",
   "description": "El curso no aparece en el catálogo.",
   "courseId": "sin-formato"
 }

@@ -79,7 +79,7 @@ public sealed class ComplaintWorkflowTests
     private async Task<Complaint> RegisterAsync()
     {
         var result = await new RegisterComplaint(repository).ExecuteAsync(
-            author, "Queja", "El curso publicado no aparece en el catálogo.", null, Cancellation);
+            author, "Queja", "Curso ausente", "El curso publicado no aparece en el catálogo.", "Catálogo", null, Cancellation);
         return Assert.IsType<Complaint>(result.Complaint);
     }
 }

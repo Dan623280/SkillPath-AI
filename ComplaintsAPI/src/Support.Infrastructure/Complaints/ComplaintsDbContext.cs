@@ -32,6 +32,9 @@ public sealed class ComplaintsDbContext(DbContextOptions<ComplaintsDbContext> op
         complaint.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever();
         complaint.Property(item => item.Kind).HasColumnName("kind").HasMaxLength(10).IsRequired();
         complaint.Property(item => item.Description).HasColumnName("description").HasMaxLength(1000).IsRequired();
+        complaint.Property(item => item.Title).HasColumnName("title").HasMaxLength(Complaint.MaxTitleLength);
+        complaint.Property(item => item.AffectedFunctionality).HasColumnName("affected_functionality")
+            .HasMaxLength(Complaint.MaxAffectedFunctionalityLength);
         complaint.Property(item => item.CourseId).HasColumnName("course_id");
         complaint.Property(item => item.ReporterUserId).HasColumnName("reporter_user_id");
         complaint.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();

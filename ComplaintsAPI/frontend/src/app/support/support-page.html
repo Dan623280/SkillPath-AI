@@ -99,6 +99,25 @@
           </select>
         </div>
         <div class="field">
+          <label for="complaint-title">Título</label>
+          <input id="complaint-title" type="text" formControlName="title" maxlength="120" required
+            aria-describedby="title-help"
+            [attr.aria-invalid]="complaintForm.controls.title.touched && complaintForm.controls.title.invalid" />
+          <small id="title-help" [class.field-error]="complaintForm.controls.title.touched && complaintForm.controls.title.invalid">
+            Escribe un título de hasta 120 caracteres.
+          </small>
+        </div>
+        <div class="field">
+          <label for="complaint-functionality">Funcionalidad afectada</label>
+          <input id="complaint-functionality" type="text" formControlName="affectedFunctionality" maxlength="120"
+            required placeholder="Ej. Catálogo de cursos" aria-describedby="functionality-help"
+            [attr.aria-invalid]="complaintForm.controls.affectedFunctionality.touched && complaintForm.controls.affectedFunctionality.invalid" />
+          <small id="functionality-help"
+            [class.field-error]="complaintForm.controls.affectedFunctionality.touched && complaintForm.controls.affectedFunctionality.invalid">
+            Indica qué parte de la plataforma falló.
+          </small>
+        </div>
+        <div class="field">
           <label for="complaint-description">Descripción</label>
           <textarea id="complaint-description" formControlName="description" rows="6" maxlength="1000"
             placeholder="Ej. El curso de algoritmos no aparece en el catálogo."
@@ -193,8 +212,14 @@
                   <tr>
                     <td>
                       <details>
-                        <summary>{{ complaint.description }}</summary>
+                        <summary>{{ complaint.title || complaint.description }}</summary>
                         <dl class="record-details">
+                          @if (complaint.title) {
+                            <div><dt>Descripción</dt><dd>{{ complaint.description }}</dd></div>
+                          }
+                          @if (complaint.affectedFunctionality) {
+                            <div><dt>Funcionalidad afectada</dt><dd>{{ complaint.affectedFunctionality }}</dd></div>
+                          }
                           <div><dt>ID de solicitud</dt><dd>{{ complaint.id }}</dd></div>
                           @if (complaint.courseId) {
                             <div><dt>Curso</dt><dd>{{ complaint.courseId }}</dd></div>

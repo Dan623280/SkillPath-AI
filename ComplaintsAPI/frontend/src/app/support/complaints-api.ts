@@ -18,11 +18,15 @@ export interface AccountCredentials {
 
 export interface ComplaintDraft {
   kind: ComplaintKind;
+  title: string;
   description: string;
+  affectedFunctionality: string;
   courseId: string | null;
 }
 
-export interface Complaint extends ComplaintDraft {
+export interface Complaint extends Omit<ComplaintDraft, 'title' | 'affectedFunctionality'> {
+  title: string | null;
+  affectedFunctionality: string | null;
   id: string;
   status: string;
   createdAt: string;
