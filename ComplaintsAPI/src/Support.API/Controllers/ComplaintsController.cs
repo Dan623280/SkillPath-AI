@@ -10,7 +10,7 @@ namespace ComplaintsAPI.Controllers;
 [Authorize]
 [Route("api/complaints")]
 public sealed class ComplaintsController(RegisterComplaint registerComplaint, ListComplaints listComplaints,
-    ClassifyComplaint classifyComplaint, ReadComplaintHistory readHistory)
+    ClassifyComplaint classifyComplaint, ReadComplaintHistory readHistory, ChangeComplaintStatus changeStatus)
     : ControllerBase
 {
     private const string ReporterRoles = "Alumno,Profesor";
@@ -53,14 +53,14 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
 
     [HttpGet]
     [EndpointSummary("Consultar la bandeja administrativa")]
-    [EndpointDescription("Permite filtrar por estado, tipo y prioridad. Incluye el estado Revisión manual.")]
+    [EndpointDescription("Permite filtrar por estado, tipo y prioridad. Incluye En atención y Resuelta.")]
     [Authorize(Roles = "Administrador")]
     public async Task<ActionResult<IReadOnlyList<Complaint>>> GetForAdministration(
         [FromQuery] ComplaintPageQuery page, [FromQuery] string? status, [FromQuery] string? kind,
         [FromQuery] string? priority, CancellationToken cancellationToken)
     {
-        if (status is not (null or ComplaintStatuses.Received or ComplaintStatuses.Classified or ComplaintStatuses.ManualReview))
-            ModelState.AddModelError(nameof(status), "Selecciona Recibida, Clasificada o Revisión manual.");
+        if (status is not null && !ComplaintStatuses.IsKnown(status))
+            ModelState.AddModelError(nameof(status), "Selecciona Recibida, Clasificada, Revisión manual, En atención o Resuelta.");
         if (kind is not (null or "Queja" or "Reclamo"))
             ModelState.AddModelError(nameof(kind), "Selecciona Queja o Reclamo.");
         if (priority is not null && !ClassifyComplaint.IsPriority(priority))
@@ -90,9 +90,38 @@ public sealed class ComplaintsController(RegisterComplaint registerComplaint, Li
         };
     }
 
+    [HttpPatch("{id:guid}/status")]
+    [EndpointSummary("Actualizar el estado de atención")]
+    [EndpointDescription("Administración puede iniciar la atención y luego resolver la incidencia. Al resolver, explica qué se hizo (hasta 2000 caracteres). La explicación y la fecha se muestran en el historial del autor.")]
+    [Authorize(Roles = "Administrador")]
+    [ProducesResponseType<Complaint>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<Complaint>> UpdateStatus(Guid id, ChangeComplaintStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await changeStatus.ExecuteAsync(id, CurrentUserId, request.Status, request.Resolution, cancellationToken);
+        if (result.Outcome is StatusChangeOutcome.InvalidStatus or StatusChangeOutcome.InvalidResolution)
+        {
+            var field = result.Outcome == StatusChangeOutcome.InvalidStatus ? "status" : "resolution";
+            ModelState.AddModelError(field, result.Error!);
+            return ValidationProblem(ModelState);
+        }
+
+        return result.Outcome switch
+        {
+            StatusChangeOutcome.Saved => Ok(result.Complaint),
+            StatusChangeOutcome.NotFound => NotFound(),
+            _ => Problem(statusCode: StatusCodes.Status409Conflict,
+                title: "El estado actual de la incidencia no permite este cambio."),
+        };
+    }
+
     [HttpGet("{id:guid}/history")]
     [EndpointSummary("Consultar el historial de una incidencia")]
-    [EndpointDescription("El autor ve eventos públicos. Administración puede ver el resumen y los detalles de clasificación.")]
+    [EndpointDescription("El autor ve los cambios de estado y la explicación de la resolución. Administración también puede consultar el responsable y los detalles de clasificación.")]
     [Authorize(Roles = ReporterRoles + ",Administrador")]
     public async Task<ActionResult<IReadOnlyList<ComplaintHistoryEntry>>> GetHistory(Guid id,
         CancellationToken cancellationToken)

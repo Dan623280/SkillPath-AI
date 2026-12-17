@@ -1,5 +1,5 @@
 <section aria-label="Seguimiento de la incidencia">
-  @if (admin() && (complaint().status === 'Recibida' || complaint().status === 'Clasificada' || complaint().status === 'Revisión manual')) {
+  @if (admin() && canStartAttention()) {
     <form [formGroup]="form" (ngSubmit)="save()" aria-label="Clasificación manual">
       <label>
         Módulo
@@ -13,10 +13,20 @@
           @for (priority of priorities; track priority) { <option [value]="priority">{{ priority }}</option> }
         </select>
       </label>
-      <button class="primary" type="submit" [disabled]="saving()">Guardar clasificación</button>
+      <button class="primary" type="submit" [disabled]="saving() || loading()">Guardar clasificación</button>
+    </form>
+    <p><button class="secondary" type="button" [disabled]="saving() || loading()" (click)="changeStatus('En atención')">Iniciar atención</button></p>
+  }
+  @if (admin() && complaint().status === 'En atención') {
+    <form [formGroup]="resolutionForm" (ngSubmit)="changeStatus('Resuelta')" aria-label="Resolución de la incidencia">
+      <label>
+        Resolución
+        <textarea formControlName="resolution" [attr.maxlength]="maxResolutionLength" required rows="4"></textarea>
+      </label>
+      <button class="primary" type="submit" [disabled]="saving() || loading()">Marcar como resuelta</button>
     </form>
   }
-  <p><button class="secondary" type="button" [disabled]="loading()" (click)="showHistory()">Ver historial</button></p>
+  <p><button class="secondary" type="button" [disabled]="loading() || saving()" (click)="showHistory()">Ver historial</button></p>
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
   @if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
   @if (entries(); as history) {
@@ -24,7 +34,10 @@
       @for (entry of history; track $index) {
         <li>
           <strong>{{ entry.eventType }}</strong> · {{ entry.createdAt | date:'short' }}
-          @if (entry.details) { <div>{{ entry.details }}</div> }
+          @if (entry.details) { <div class="history-details">{{ entry.details }}</div> }
+          @if (admin() && entry.eventType === 'Resuelta' && entry.actorUserId) {
+            <small>ID del responsable: {{ entry.actorUserId }}</small>
+          }
         </li>
       }
     </ol>

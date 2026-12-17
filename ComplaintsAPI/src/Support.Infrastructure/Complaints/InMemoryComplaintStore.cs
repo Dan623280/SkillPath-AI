@@ -62,8 +62,18 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
         }
     }
 
+    public async Task<bool> SaveStatusChangeAsync(
+        string expectedStatus, string status, AuditEvent auditEvent, CancellationToken cancellationToken) =>
+        await SaveWorkflowChangeAsync(null, expectedStatus, status, auditEvent, cancellationToken) is not null;
+
     public Task<ClassificationSaveResult?> SaveClassificationAsync(
-        Classification? classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken)
+        Classification? classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken) =>
+        SaveWorkflowChangeAsync(classification, expectedStatus, ComplaintStatuses.AfterClassification(classification),
+            auditEvent, cancellationToken);
+
+    private Task<ClassificationSaveResult?> SaveWorkflowChangeAsync(
+        Classification? classification, string expectedStatus, string status, AuditEvent auditEvent,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
@@ -73,7 +83,6 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
 
             var now = DateTimeOffset.UtcNow;
             var saved = classification is null ? null : classification with { CreatedAt = now };
-            var status = ComplaintStatuses.AfterClassification(classification);
             complaints[item.Id] = item with { Status = status };
             if (saved is not null) classifications.Add(saved);
             history.Add(auditEvent with { CreatedAt = now });

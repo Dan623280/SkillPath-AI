@@ -41,10 +41,19 @@ public sealed class PostgresComplaintRepository(ComplaintsDbContext dbContext) :
         await dbContext.Set<AuditEvent>().AsNoTracking().Where(entry => entry.ComplaintId == id)
             .OrderBy(entry => entry.CreatedAt).ThenBy(entry => entry.Id).ToListAsync(cancellationToken);
 
-    public async Task<ClassificationSaveResult?> SaveClassificationAsync(
-        Classification? classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken)
+    public async Task<bool> SaveStatusChangeAsync(
+        string expectedStatus, string status, AuditEvent auditEvent, CancellationToken cancellationToken) =>
+        await SaveWorkflowChangeAsync(null, expectedStatus, status, auditEvent, cancellationToken) is not null;
+
+    public Task<ClassificationSaveResult?> SaveClassificationAsync(
+        Classification? classification, string expectedStatus, AuditEvent auditEvent, CancellationToken cancellationToken) =>
+        SaveWorkflowChangeAsync(classification, expectedStatus, ComplaintStatuses.AfterClassification(classification),
+            auditEvent, cancellationToken);
+
+    private async Task<ClassificationSaveResult?> SaveWorkflowChangeAsync(
+        Classification? classification, string expectedStatus, string status, AuditEvent auditEvent,
+        CancellationToken cancellationToken)
     {
-        var status = ComplaintStatuses.AfterClassification(classification);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var updated = await dbContext.Complaints
             .Where(item => item.Id == auditEvent.ComplaintId && item.Status == expectedStatus)
@@ -52,7 +61,7 @@ public sealed class PostgresComplaintRepository(ComplaintsDbContext dbContext) :
 
         if (updated == 0) return null;
 
-        // La actualización serializa a los escritores de esta incidencia antes de fechar la clasificación.
+        // El bloqueo de la fila establece el orden de los eventos para esta incidencia.
         var now = DateTimeOffset.UtcNow;
         var saved = classification is null ? null : classification with { CreatedAt = now };
         if (saved is not null) dbContext.Set<Classification>().Add(saved);

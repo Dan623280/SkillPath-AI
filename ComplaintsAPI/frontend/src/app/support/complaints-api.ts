@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 
 export type ComplaintKind = 'Queja' | 'Reclamo';
 export type SupportRole = 'Alumno' | 'Profesor' | 'Administrador';
+export type AttentionStatus = 'En atención' | 'Resuelta';
 
 export interface SupportSession {
   accessToken: string;
@@ -77,6 +78,12 @@ export class ComplaintsApi {
 
   classify(token: string, id: string, classification: { module: string; priority: string }) {
     return this.http.post('/api/complaints/' + id + '/classifications', classification, {
+      headers: this.authorize(token),
+    });
+  }
+
+  changeStatus(token: string, id: string, status: AttentionStatus, resolution?: string) {
+    return this.http.patch<Complaint>('/api/complaints/' + id + '/status', { status, resolution }, {
       headers: this.authorize(token),
     });
   }

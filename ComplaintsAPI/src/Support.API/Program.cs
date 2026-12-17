@@ -85,6 +85,7 @@ builder.Services.AddScoped<RegisterComplaint>();
 builder.Services.AddScoped<ListComplaints>();
 builder.Services.AddScoped<ClassifyComplaint>();
 builder.Services.AddScoped<ReadComplaintHistory>();
+builder.Services.AddScoped<ChangeComplaintStatus>();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, _, _) =>

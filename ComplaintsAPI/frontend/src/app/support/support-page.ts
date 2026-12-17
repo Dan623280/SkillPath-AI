@@ -212,8 +212,8 @@ export class SupportPage {
       });
   }
 
-  protected onClassified(id: string): void {
-    this.records.update(records => records.map(item => item.id === id ? { ...item, status: 'Clasificada' } : item));
+  protected onStatusChanged(id: string, status: string): void {
+    this.records.update(records => records.map(item => item.id === id ? { ...item, status } : item));
     if (this.appliedFilters.status || this.appliedFilters.priority) this.loadPage(0);
   }
 

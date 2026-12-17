@@ -11,7 +11,7 @@ namespace ComplaintsAPI.Tests;
 public sealed class PostgresWorkflowTests
 {
     [LocalPostgresFact]
-    public async Task ClassificationCommitsTogetherAndRollsBackIfAuditCannotBeSaved()
+    public async Task WorkflowCommitsTogetherAndRollsBackIfAuditCannotBeSaved()
     {
         var connection = new NpgsqlConnectionStringBuilder(
             Environment.GetEnvironmentVariable(LocalPostgresFactAttribute.ConnectionVariable)!);
@@ -79,12 +79,38 @@ public sealed class PostgresWorkflowTests
                     classification, ComplaintStatuses.Received, duplicateAudit, CancellationToken.None));
             }
 
+            await using (var context = new ComplaintsDbContext(options))
+            {
+                var repository = new PostgresComplaintRepository(context);
+                var change = new ChangeComplaintStatus(repository);
+                var started = await change.ExecuteAsync(first.Id, adminId, ComplaintStatuses.InProgress, null, default);
+                Assert.Equal(StatusChangeOutcome.Saved, started.Outcome);
+                var resolved = await change.ExecuteAsync(first.Id, adminId, ComplaintStatuses.Resolved,
+                    "Se restauró el curso en el catálogo.", default);
+                Assert.Equal(StatusChangeOutcome.Saved, resolved.Outcome);
+            }
+
+            await using (var context = new ComplaintsDbContext(options))
+            {
+                var repository = new PostgresComplaintRepository(context);
+                var duplicateAudit = new AuditEvent(receivedAuditId, second.Id, adminId,
+                    ComplaintStatuses.InProgress, null, DateTimeOffset.UtcNow);
+
+                await Assert.ThrowsAsync<DbUpdateException>(() => repository.SaveStatusChangeAsync(
+                    ComplaintStatuses.Received, ComplaintStatuses.InProgress, duplicateAudit, default));
+            }
+
             await using (var verification = new ComplaintsDbContext(options))
             {
                 var repository = new PostgresComplaintRepository(verification);
-                Assert.Equal(ComplaintStatuses.Classified,
+                Assert.Equal(ComplaintStatuses.Resolved,
                     (await repository.FindAsync(first.Id, userId, CancellationToken.None))!.Status);
-                Assert.Equal(2, (await repository.ReadHistoryAsync(first.Id, CancellationToken.None)).Count);
+                var history = await repository.ReadHistoryAsync(first.Id, default);
+                Assert.Equal(4, history.Count);
+                var resolved = Assert.Single(history, entry => entry.EventType == ComplaintStatuses.Resolved);
+                Assert.Equal(adminId, resolved.ActorUserId);
+                Assert.Equal("Se restauró el curso en el catálogo.", resolved.Details);
+                Assert.True(resolved.CreatedAt >= first.CreatedAt);
                 Assert.Single(await verification.Set<Classification>().Where(item => item.ComplaintId == first.Id).ToListAsync());
                 var stored = await repository.FindAsync(first.Id, userId, CancellationToken.None);
                 Assert.Equal("Primer curso", stored!.Title);

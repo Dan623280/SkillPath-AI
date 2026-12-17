@@ -87,3 +87,87 @@ Authorization: Bearer {{studentToken}}
 
 ### Petición sin token, espera 401
 GET http://localhost:5006/api/complaints/me
+
+
+### HU-27 · El alumno intenta iniciar atención
+PATCH http://localhost:5006/api/complaints/{{complaintId}}/status
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{ "status": "En atención" }
+
+> {%
+  client.test("El alumno no puede cambiar estados", () => client.assert(response.status === 403));
+%}
+
+### HU-27 · El administrador intenta resolver antes de iniciar atención
+PATCH http://localhost:5006/api/complaints/{{complaintId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "Resuelta", "resolution": "Se verificó el acceso al curso." }
+
+> {%
+  client.test("No se puede saltar la atención", () => client.assert(response.status === 409));
+%}
+
+### HU-27 · Iniciar atención
+PATCH http://localhost:5006/api/complaints/{{complaintId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "En atención" }
+
+> {%
+  client.test("La incidencia queda En atención", () => {
+    client.assert(response.status === 200 && response.body.status === "En atención");
+  });
+%}
+
+### HU-27 · Intentar resolver sin explicación
+PATCH http://localhost:5006/api/complaints/{{complaintId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "Resuelta", "resolution": " " }
+
+> {%
+  client.test("La resolución exige una explicación", () => client.assert(response.status === 400));
+%}
+
+### HU-27 · Guardar la resolución
+PATCH http://localhost:5006/api/complaints/{{complaintId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "Resuelta", "resolution": "Se verificó el acceso al curso." }
+
+> {%
+  client.test("La incidencia queda Resuelta", () => {
+    client.assert(response.status === 200 && response.body.status === "Resuelta");
+  });
+%}
+
+### HU-27 · El alumno consulta la resolución de su incidencia
+GET http://localhost:5006/api/complaints/{{complaintId}}/history
+Authorization: Bearer {{studentToken}}
+
+> {%
+  client.test("El autor ve el texto y la fecha de la resolución", () => {
+    client.assert(response.status === 200);
+    const resolution = response.body.find(event => event.eventType === "Resuelta");
+    client.assert(resolution && resolution.details === "Se verificó el acceso al curso.");
+    client.assert(resolution.createdAt && resolution.actorUserId === null);
+  });
+%}
+
+### HU-27 · Intentar reabrir una incidencia resuelta
+PATCH http://localhost:5006/api/complaints/{{complaintId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "status": "En atención" }
+
+> {%
+  client.test("Una incidencia resuelta es terminal", () => client.assert(response.status === 409));
+%}
