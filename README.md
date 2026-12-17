@@ -1,1 +1,66 @@
-# SkillPath-AI
+# Assessment.API — SkillPath AI
+
+Microservicio de **Evaluaciones y progreso** (puerto `5004`, esquema PostgreSQL `assessment`).
+Responsable: Sebastián (`smendozaviloria9-creator`) · Rama: `feature/assessment` → PR a `develop`.
+
+## Estructura (Clean Architecture)
+
+| Proyecto | Contenido |
+|---|---|
+| `src/Assessment.Domain` | Entidades, enums, interfaces de repositorios |
+| `src/Assessment.Application` | DTOs, servicios/casos de uso, `ILearningServiceClient` |
+| `src/Assessment.Infrastructure` | `AssessmentDbContext`, migraciones, repositorios, `LearningHttpClient` y `MockLearningClient` |
+| `src/Assessment.Api` | Controllers, `Program.cs` (JWT RS256, Swagger Bearer, ProblemDetails), `Dockerfile` |
+| `tests/Assessment.Application.Tests` | xUnit + Moq |
+
+## Ejecutar en local
+
+```bash
+# 1. Clave pública RS256 de Identity (nunca versionar claves): keys/identity-public.pem
+#    o bien variable de entorno Jwt__PublicKeyPem
+# 2. Cadena de conexión
+export ConnectionStrings__AssessmentDb="Host=localhost;Port=5432;Database=skillpath;Username=postgres;Password=..."
+# 3. En Development se usa MockLearningClient y se aplican migraciones al iniciar
+dotnet run --project src/Assessment.Api        # http://localhost:5004/swagger
+```
+
+Configuración relevante (`appsettings*.json` / variables de entorno):
+
+| Clave | Descripción |
+|---|---|
+| `Jwt:PublicKeyPem` / `Jwt:PublicKeyPath` | Clave pública RSA de Identity (`iss=skillpath-identity`, `aud=skillpath-api`) |
+| `Services:Learning:UseMock` | `true` → `MockLearningClient`; `false` → `HttpClient` real a `Services:Learning:BaseUrl` (`http://learning-api:5003`) |
+| `Services:Learning:Mock:*` | `DefaultAllowed`, `DeniedCourseIds`, `UnknownCourseIds`, `UnknownLessonIds`, `LessonCourseId` |
+| `Database:MigrateOnStartup` | Aplica migraciones al arrancar |
+
+## Migraciones
+
+```bash
+dotnet ef migrations add <Nombre> -p src/Assessment.Infrastructure -s src/Assessment.Api -o Persistence/Migrations
+dotnet ef database update -p src/Assessment.Infrastructure -s src/Assessment.Api
+```
+El historial `__EFMigrationsHistory` vive dentro del esquema `assessment`; no hay FKs hacia otros esquemas.
+
+## Docker
+
+```bash
+docker build -f src/Assessment.Api/Dockerfile -t skillpath/assessment-api .
+docker run -p 5004:5004 -e ConnectionStrings__AssessmentDb="..." -e Jwt__PublicKeyPem="$(cat identity-public.pem)" skillpath/assessment-api
+```
+
+## Reglas de negocio destacadas
+
+- `userId` y `role` salen **solo** del JWT (`sub`, `role`). Recursos ajenos devuelven `404`.
+- Alumno: nunca ve `isCorrect`. Pregunta correcta = conjunto exacto de opciones correctas.
+- `topicsToReinforce` = temas de preguntas falladas, ordenados por número de fallos.
+- `MaxAttempts` se valida al iniciar; un intento en curso se retoma (no consume otro).
+- `POST /api/progress/lessons/{id}/complete` es idempotente (`201` nuevo, `200` existente; índice único `(user_id, lesson_id)`).
+- El progreso no depende de Billing: leer `/api/progress/*` nunca consulta el plan.
+- `progressPercent` = (lecciones completadas + evaluaciones aprobadas) / (lecciones exigidas por reglas de módulo + evaluaciones publicadas + lo ya completado).
+- Si Learning no responde → `503`; si `allowed:false` → `403`.
+
+## Endpoints adicionales (no listados en el contrato mínimo)
+
+- `PUT /api/submissions/{id}/evaluate` — Profesor/Administrador evalúa una entrega con los criterios del reto.
+- `GET /api/challenges/{id}/submissions` — entregas de un reto (staff).
+- `POST /api/feedback` admite `attemptId`, `submissionId` o `understandingCheckId` + `understandingCheckResponseId`.
