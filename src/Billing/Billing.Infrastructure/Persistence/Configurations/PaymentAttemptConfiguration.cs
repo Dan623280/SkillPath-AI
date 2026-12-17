@@ -13,6 +13,7 @@ public class PaymentAttemptConfiguration : IEntityTypeConfiguration<PaymentAttem
         builder.HasKey(payment => payment.Id);
 
         builder.Property(payment => payment.Id)
+            .HasColumnType("uuid")
             .IsRequired();
 
         builder.Property(payment => payment.CreatedAt)

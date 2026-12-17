@@ -1,4 +1,9 @@
+using Billing.Application.Interfaces;
+using Billing.Application.Interfaces.Payments;
+using Billing.Application.Interfaces.Repositories;
+using Billing.Infrastructure.Payments;
 using Billing.Infrastructure.Persistence;
+using Billing.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +38,17 @@ public static class DependencyInjection
 
             options.UseSnakeCaseNamingConvention();
         });
+
+        // Registrar repositorios.
+        services.AddScoped<IPlanRepository, PlanRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<IPaymentAttemptRepository, PaymentAttemptRepository>();
+
+        // Registrar UnitOfWork.
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        // Registrar simulador de pagos.
+        services.AddScoped<IPaymentSimulator, PaymentSimulator>();
 
         return services;
     }

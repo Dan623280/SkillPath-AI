@@ -13,6 +13,7 @@ public class SubscriptionConfiguration : IEntityTypeConfiguration<Subscription>
         builder.HasKey(subscription => subscription.Id);
 
         builder.Property(subscription => subscription.Id)
+            .HasColumnType("uuid")
             .IsRequired();
 
         builder.Property(subscription => subscription.CreatedAt)
