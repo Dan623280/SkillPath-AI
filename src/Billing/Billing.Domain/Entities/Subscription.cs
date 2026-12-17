@@ -53,12 +53,15 @@ public class Subscription : BaseEntity
         CancelledAt = DateTime.UtcNow;
     }
 
-    public void Expire()
+    public void Expire(DateTime utcNow)
     {
+        if (utcNow.Kind != DateTimeKind.Utc)
+            throw new DomainException("La fecha debe estar expresada en UTC.");
+
         if (Status == SubscriptionStatus.Expired)
             throw new DomainException("La suscripción ya está vencida.");
 
-        if (DateTime.UtcNow < EndDate)
+        if (utcNow < EndDate)
             throw new DomainException("La suscripción todavía está vigente.");
 
         Status = SubscriptionStatus.Expired;

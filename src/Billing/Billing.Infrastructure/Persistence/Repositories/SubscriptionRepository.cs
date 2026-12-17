@@ -60,6 +60,18 @@ public class SubscriptionRepository : ISubscriptionRepository
             .ToListAsync();
     }
 
+    // Consultar suscripciones cuya fecha de finalización ya pasó.
+    public async Task<IEnumerable<Subscription>> GetExpiredSubscriptionsAsync(
+        DateTime utcNow)
+    {
+        return await _context.Subscriptions
+            .Where(subscription =>
+                subscription.EndDate <= utcNow &&
+                (subscription.Status == SubscriptionStatus.Active ||
+                 subscription.Status == SubscriptionStatus.Cancelled))
+            .ToListAsync();
+    }
+
     public async Task AddAsync(Subscription subscription)
     {
         await _context.Subscriptions.AddAsync(subscription);

@@ -16,6 +16,9 @@ public interface ISubscriptionRepository
     Task<IEnumerable<Subscription>> GetByStatusAsync(
         SubscriptionStatus status);
 
+    Task<IEnumerable<Subscription>> GetExpiredSubscriptionsAsync(
+        DateTime utcNow);
+
     Task AddAsync(Subscription subscription);
 
     Task UpdateAsync(Subscription subscription);

@@ -2,8 +2,7 @@ namespace Billing.Domain.Enums;
 
 public enum SubscriptionStatus
 {
-    Active,
-    Cancelled,
-    Expired
+    Active = 0,
+    Cancelled = 1,
+    Expired = 2
 }
-

@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<CancelSubscriptionUseCase>();
         services.AddScoped<GetCurrentSubscriptionUseCase>();
         services.AddScoped<GetSubscriptionHistoryUseCase>();
+        services.AddScoped<GetSubscriptionAccessUseCase>();
 
         // Administration
         services.AddScoped<GetAllSubscriptionsUseCase>();

@@ -1,5 +1,6 @@
 using Billing.Application;
 using Billing.Infrastructure;
+using Billing.Infrastructure.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,15 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
 
 var app = builder.Build();
+
+// Inicializar los planes predeterminados.
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider
+        .GetRequiredService<BillingDataSeeder>();
+
+    await seeder.SeedAsync();
+}
 
 // Configurar Swagger para el entorno de desarrollo.
 if (app.Environment.IsDevelopment())

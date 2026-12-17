@@ -4,6 +4,8 @@ using Billing.Application.Interfaces.Repositories;
 using Billing.Infrastructure.Payments;
 using Billing.Infrastructure.Persistence;
 using Billing.Infrastructure.Persistence.Repositories;
+using Billing.Infrastructure.Persistence.Seed;
+using Billing.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +51,15 @@ public static class DependencyInjection
 
         // Registrar simulador de pagos.
         services.AddScoped<IPaymentSimulator, PaymentSimulator>();
+
+        // Registrar inicializador de planes.
+        services.AddScoped<BillingDataSeeder>();
+
+        // Registrar servicio de vencimiento de suscripciones.
+        services.AddScoped<SubscriptionExpirationService>();
+
+        // Registrar proceso automático de vencimiento.
+        services.AddHostedService<SubscriptionExpirationBackgroundService>();
 
         return services;
     }
