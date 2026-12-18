@@ -41,6 +41,24 @@ export interface ComplaintFilter {
 }
 
 export type ProposalDecision = 'Aprobada' | 'Rechazada' | 'Revisión humana';
+export const detachCourseOperation = 'desvincular-curso-incidencia';
+
+export interface RepairCompletion {
+  complaintStatus: string;
+  courseId: string | null;
+}
+
+export interface RepairExecution {
+  id: string;
+  status: string;
+  operation: string | null;
+  executedByUserId: string | null;
+  beforeState: string | null;
+  afterState: string | null;
+  verification: string | null;
+  startedAt: string;
+  completedAt: string | null;
+}
 
 export interface RepairProposal {
   id: string;
@@ -61,7 +79,10 @@ export interface RepairProposalReview {
     decision: ProposalDecision;
     reason: string | null;
     createdAt: string;
+    operation: string | null;
+    targetCourseId: string | null;
   } | null;
+  execution: RepairExecution | null;
 }
 
 export interface ComplaintHistoryEntry {
@@ -124,9 +145,17 @@ export class ComplaintsApi {
     });
   }
 
-  decideProposal(token: string, id: string, proposalId: string, decision: ProposalDecision, reason: string) {
+  decideProposal(token: string, id: string, proposalId: string, decision: ProposalDecision, reason: string, targetCourseId: string | null) {
     return this.http.post<RepairProposalReview>('/api/complaints/' + id + '/proposals/' + proposalId + '/decision',
-      { decision, reason }, { headers: this.authorize(token) });
+      { decision, reason, operation: targetCourseId ? detachCourseOperation : null, targetCourseId },
+      { headers: this.authorize(token) });
+  }
+
+  executeRepair(token: string, id: string, proposalId: string, resolutionContext: string) {
+    return this.http.post<RepairCompletion & { execution: RepairExecution }>(
+      '/api/complaints/' + id + '/proposals/' + proposalId + '/execution', { resolutionContext }, {
+        headers: this.authorize(token),
+      });
   }
 
   history(token: string, id: string) {

@@ -11,6 +11,7 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
     private readonly List<AuditEvent> history = [];
     private readonly List<RepairProposal> proposals = [];
     private readonly Dictionary<Guid, RepairApproval> decisions = [];
+    private readonly Dictionary<Guid, RepairExecution> executions = [];
 
     public Task AddAsync(Complaint complaint, AuditEvent auditEvent, CancellationToken cancellationToken)
     {
@@ -102,7 +103,12 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
         {
             IReadOnlyList<RepairProposalReview> items = proposals.Where(item => item.ComplaintId == complaintId)
                 .OrderByDescending(item => item.Version)
-                .Select(item => new RepairProposalReview(item, decisions.GetValueOrDefault(item.Id))).ToArray();
+                .Select(item =>
+                {
+                    var decision = decisions.GetValueOrDefault(item.Id);
+                    return new RepairProposalReview(item, decision,
+                        decision is null ? null : executions.GetValueOrDefault(decision.Id));
+                }).ToArray();
             return Task.FromResult(items);
         }
     }
@@ -117,7 +123,9 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
             if (index < 0) return Task.FromResult(new RepairDecisionResult(RepairDecisionOutcome.NotFound));
 
             var proposal = proposals[index];
-            if (complaints[complaintId].Status != ComplaintStatuses.InProgress || proposal.Status != RepairProposal.Pending)
+            var complaint = complaints[complaintId];
+            if (complaint.Status != ComplaintStatuses.InProgress || proposal.Status != RepairProposal.Pending ||
+                (decision.Operation is not null && complaint.CourseId != decision.TargetCourseId))
                 return Task.FromResult(new RepairDecisionResult(RepairDecisionOutcome.Conflict));
 
             var saved = decision with { CreatedAt = DateTimeOffset.UtcNow };
@@ -126,6 +134,43 @@ public sealed class InMemoryComplaintStore : IComplaintRepository
             decisions.Add(proposal.Id, saved);
             history.Add(auditEvent with { CreatedAt = saved.CreatedAt });
             return Task.FromResult(new RepairDecisionResult(RepairDecisionOutcome.Saved, new(updated, saved)));
+        }
+    }
+
+    public Task<RepairExecutionResult> ExecuteApprovedRepairAsync(
+        Guid complaintId, Guid proposalId, Guid administratorId, string? resolutionContext, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            var proposal = proposals.Find(item => item.Id == proposalId && item.ComplaintId == complaintId);
+            if (proposal is null || !complaints.TryGetValue(complaintId, out var complaint))
+                return Task.FromResult(new RepairExecutionResult(RepairExecutionOutcome.NotFound));
+
+            var approval = decisions.GetValueOrDefault(proposalId);
+            if (approval is null || !RepairOperations.IsAuthorized(proposal, approval))
+                return Task.FromResult(new RepairExecutionResult(RepairExecutionOutcome.Conflict));
+            if (executions.TryGetValue(approval.Id, out var recorded))
+                return Task.FromResult(new RepairExecutionResult(RepairExecutionOutcome.AlreadyRecorded, recorded, complaint.Status, complaint.CourseId));
+            if (complaint.Status != ComplaintStatuses.InProgress)
+                return Task.FromResult(new RepairExecutionResult(RepairExecutionOutcome.Conflict));
+
+            var now = DateTimeOffset.UtcNow;
+            var verified = complaint.CourseId == approval.TargetCourseId;
+            var updated = verified ? complaint with { CourseId = null, Status = ComplaintStatuses.Resolved }
+                : complaint with { Status = ComplaintStatuses.ManualReview };
+            var execution = new RepairExecution(Guid.NewGuid(), approval.Id,
+                verified ? RepairOperations.Verified : RepairOperations.ManualReview,
+                RepairOperations.Snapshot(complaint), RepairOperations.Snapshot(updated),
+                verified ? RepairOperations.VerifiedResolution : "La asociación autorizada cambió. Se requiere revisión manual.",
+                now, now, approval.Operation, administratorId);
+
+            complaints[complaintId] = updated;
+            executions.Add(approval.Id, execution);
+            history.Add(ExecuteRepair.BuildAudit(complaintId, administratorId, execution, now));
+            history.Add(new AuditEvent(Guid.NewGuid(), complaintId, administratorId, updated.Status,
+                verified ? RepairOperations.DescribeResolution(resolutionContext) : null, now));
+            return Task.FromResult(new RepairExecutionResult(RepairExecutionOutcome.Saved, execution, updated.Status, updated.CourseId));
         }
     }
 

@@ -230,7 +230,8 @@
                         </dl>
                         @if (session(); as account) {
                           <app-complaint-review [complaint]="complaint" [token]="account.accessToken"
-                            [admin]="view() === 'administration'" (statusChanged)="onStatusChanged(complaint.id, $event)" />
+                            [admin]="view() === 'administration'" (statusChanged)="onStatusChanged(complaint.id, $event)"
+                            (repairCompleted)="onStatusChanged(complaint.id, $event.complaintStatus, $event.courseId)" />
                         }
                       </details>
                     </td>

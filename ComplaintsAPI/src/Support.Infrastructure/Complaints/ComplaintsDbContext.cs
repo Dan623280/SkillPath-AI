@@ -86,6 +86,8 @@ public sealed class ComplaintsDbContext(DbContextOptions<ComplaintsDbContext> op
         approval.Property(item => item.Decision).HasColumnName("decision").HasMaxLength(32).IsRequired();
         approval.Property(item => item.Reason).HasColumnName("reason");
         approval.Property(item => item.CreatedAt).HasColumnName("created_at");
+        approval.Property(item => item.Operation).HasColumnName("operation").HasMaxLength(64);
+        approval.Property(item => item.TargetCourseId).HasColumnName("target_course_id");
         approval.HasOne<RepairProposal>().WithOne().HasForeignKey<RepairApproval>(item => item.RepairProposalId)
             .OnDelete(DeleteBehavior.Restrict);
 
@@ -100,6 +102,8 @@ public sealed class ComplaintsDbContext(DbContextOptions<ComplaintsDbContext> op
         execution.Property(item => item.Verification).HasColumnName("verification");
         execution.Property(item => item.StartedAt).HasColumnName("started_at");
         execution.Property(item => item.CompletedAt).HasColumnName("completed_at");
+        execution.Property(item => item.Operation).HasColumnName("operation").HasMaxLength(64);
+        execution.Property(item => item.ExecutedByUserId).HasColumnName("executed_by_user_id");
         execution.HasOne<RepairApproval>().WithOne().HasForeignKey<RepairExecution>(item => item.RepairApprovalId)
             .OnDelete(DeleteBehavior.Restrict);
 

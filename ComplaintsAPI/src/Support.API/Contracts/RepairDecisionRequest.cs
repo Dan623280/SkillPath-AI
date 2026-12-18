@@ -8,4 +8,6 @@ public sealed class RepairDecisionRequest
     public string Decision { get; init; } = string.Empty;
 
     public string? Reason { get; init; }
+    public string? Operation { get; init; }
+    public Guid? TargetCourseId { get; init; }
 }

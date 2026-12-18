@@ -103,6 +103,7 @@ builder.Services.AddScoped<ReadComplaintHistory>();
 builder.Services.AddScoped<ChangeComplaintStatus>();
 builder.Services.AddScoped<GenerateRepairProposal>();
 builder.Services.AddScoped<ReviewRepairProposals>();
+builder.Services.AddScoped<ExecuteRepair>();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, _, _) =>

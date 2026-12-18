@@ -25,6 +25,30 @@
           <p>{{ decision.decision }} · {{ decision.createdAt | date:'short' }}</p>
           <p>Responsable {{ decision.administratorUserId }}</p>
           @if (decision.reason) { <p>{{ decision.reason }}</p> }
+          @if (decision.operation === detachCourseOperation) {
+            <p>Autorización para desvincular el curso {{ decision.targetCourseId }} de esta incidencia.</p>
+            @if (inAttention() && !item.execution && item.proposal.status === 'Aprobada') {
+              <div>
+                <label>Contexto para el solicitante (opcional)
+                  <textarea [formControl]="resolutionContext" [attr.maxlength]="maximumResolutionContext"
+                    rows="3" [readOnly]="busy()"></textarea>
+                </label>
+                <button class="primary" type="button" [disabled]="busy()" (click)="execute(item)">
+                  Ejecutar reparación autorizada
+                </button>
+              </div>
+            }
+          }
+        }
+        @if (item.execution; as execution) {
+          <dl>
+            <dt>Resultado de la reparación</dt><dd>{{ execution.status }}</dd>
+            <dt>Verificación</dt><dd>{{ execution.verification }}</dd>
+            <dt>Antes</dt><dd>{{ execution.beforeState }}</dd>
+            <dt>Después</dt><dd>{{ execution.afterState }}</dd>
+            <dt>Responsable de ejecución</dt><dd>{{ execution.executedByUserId }}</dd>
+            <dt>Fecha de ejecución</dt><dd>{{ execution.completedAt | date:'short' }}</dd>
+          </dl>
         }
         @if (item.proposal.status === 'Pendiente' && inAttention()) {
           <form [formGroup]="form" (ngSubmit)="decide(item.proposal.id)" aria-label="Decidir sobre la propuesta">
@@ -37,6 +61,12 @@
             <label>Motivo
               <textarea formControlName="reason" [attr.maxlength]="maximumReason" rows="3"></textarea>
             </label>
+            @if (form.controls.decision.value === 'Aprobada' && complaint().courseId; as courseId) {
+              <label>
+                <input type="checkbox" formControlName="authorizeDetach" />
+                Autorizar desvincular el curso {{ courseId }} de esta incidencia
+              </label>
+            }
             <button class="primary" type="submit" [disabled]="busy()">
               {{ form.controls.decision.value === 'Aprobada' ? 'Autorizar propuesta' : 'Registrar decisión' }}
             </button>

@@ -3,7 +3,7 @@ import { RepairProposalPanel } from './repair-proposal-panel';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AttentionStatus, Complaint, ComplaintHistoryEntry, ComplaintsApi, describeApiError } from './complaints-api';
+import { AttentionStatus, Complaint, ComplaintHistoryEntry, ComplaintsApi, RepairCompletion, describeApiError } from './complaints-api';
 
 @Component({
   selector: 'app-complaint-review',
@@ -16,6 +16,7 @@ export class ComplaintReview {
   readonly token = input.required<string>();
   readonly admin = input.required<boolean>();
   readonly statusChanged = output<string>();
+  readonly repairCompleted = output<RepairCompletion>();
 
   private readonly api = inject(ComplaintsApi);
   private readonly destroy = inject(DestroyRef);

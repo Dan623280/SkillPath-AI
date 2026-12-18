@@ -19,6 +19,8 @@ public interface IComplaintRepository
         Guid complaintId, RepairApproval decision, AuditEvent auditEvent, CancellationToken cancellationToken);
     Task<RepairProposal?> SavePendingProposalAsync(
         RepairProposal proposal, AuditEvent auditEvent, CancellationToken cancellationToken);
+    Task<RepairExecutionResult> ExecuteApprovedRepairAsync(
+        Guid complaintId, Guid proposalId, Guid administratorId, string? resolutionContext, CancellationToken cancellationToken);
     Task<bool> SaveStatusChangeAsync(
         string expectedStatus, string status, AuditEvent auditEvent, CancellationToken cancellationToken);
     Task<ClassificationSaveResult?> SaveClassificationAsync(

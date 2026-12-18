@@ -155,6 +155,7 @@ public sealed class PostgresWorkflowTests
             }
 
             await VerifyProposalPersistenceAsync(options, second, adminId, receivedAuditId);
+            await VerifyRepairExecutionAsync(options, userId, adminId);
         }
         finally
         {
@@ -250,6 +251,80 @@ public sealed class PostgresWorkflowTests
             return new("Posible incidencia en el catálogo.", "Revisar el catálogo.", "Catálogo",
                 "Riesgo de ocultar otro curso.", report.Description);
         }
+    }
+
+    private static async Task VerifyRepairExecutionAsync(DbContextOptions<ComplaintsDbContext> options, Guid userId, Guid adminId)
+    {
+        await using var setup = new ComplaintsDbContext(options);
+        var repository = new PostgresComplaintRepository(setup);
+        var targets = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var cases = new List<(Complaint Complaint, RepairProposal Proposal)>();
+        foreach (var target in targets)
+        {
+            var complaint = Complaint.Receive(userId, "Queja", "Curso equivocado", "La incidencia se vinculó a otro curso.",
+                "Mis solicitudes", target) with { Status = ComplaintStatuses.InProgress };
+            var now = complaint.CreatedAt;
+            await repository.AddAsync(complaint, new(Guid.NewGuid(), complaint.Id, userId, ComplaintStatuses.Received, null, now), default);
+            var proposal = new RepairProposal(Guid.NewGuid(), complaint.Id, "Propuesta", "Asociación errónea",
+                "Bajo", complaint.Description, RepairProposal.Pending, 0, now);
+            var saved = await repository.SavePendingProposalAsync(proposal,
+                new(Guid.NewGuid(), complaint.Id, adminId, GenerateRepairProposal.AuditEventType, null, now), default);
+            var result = await new ReviewRepairProposals(repository).DecideAsync(complaint.Id, proposal.Id, adminId,
+                RepairProposal.Approved, null, default, RepairOperations.DetachCourse, target);
+            Assert.Equal(RepairDecisionOutcome.Saved, result.Outcome);
+            cases.Add((complaint, saved!));
+        }
+
+        var concurrent = cases[0];
+        await using var context1 = new ComplaintsDbContext(options);
+        await using var context2 = new ComplaintsDbContext(options);
+        var results = await Task.WhenAll(
+            new ExecuteRepair(new PostgresComplaintRepository(context1)).ExecuteAsync(
+                concurrent.Complaint.Id, concurrent.Proposal.Id, adminId, default, "Se confirmó el curso con el alumno."),
+            new ExecuteRepair(new PostgresComplaintRepository(context2)).ExecuteAsync(
+                concurrent.Complaint.Id, concurrent.Proposal.Id, Guid.NewGuid(), default, "Se confirmó el curso con el alumno."));
+        var created = Assert.Single(results, item => item.Outcome == RepairExecutionOutcome.Saved);
+        var reused = Assert.Single(results, item => item.Outcome == RepairExecutionOutcome.AlreadyRecorded);
+        Assert.Equal(RepairOperations.Verified, created.Execution!.Status);
+        Assert.Equal(created.Execution.Id, reused.Execution!.Id);
+        var publicHistory = await new ReadComplaintHistory(repository).ExecuteAsync(concurrent.Complaint.Id, userId, default);
+        Assert.Contains(publicHistory!, item => item.EventType == ComplaintStatuses.Resolved
+            && item.Details == RepairOperations.VerifiedResolution + "\n\nSe confirmó el curso con el alumno.");
+
+        var stale = cases[1];
+        var newCourse = Guid.NewGuid();
+        await setup.Complaints.Where(item => item.Id == stale.Complaint.Id)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.CourseId, newCourse));
+        var outdated = await new ExecuteRepair(repository).ExecuteAsync(
+            stale.Complaint.Id, stale.Proposal.Id, adminId, default, "Contexto de un intento sin verificar.");
+        Assert.Equal(RepairOperations.ManualReview, outdated.Execution!.Status);
+        Assert.Equal(newCourse, outdated.CourseId);
+        var failedHistory = await repository.ReadHistoryAsync(stale.Complaint.Id, default);
+        Assert.DoesNotContain(failedHistory, item => item.Details?.Contains("Contexto de un intento sin verificar.") == true);
+
+        var unchanged = cases[2];
+        await setup.Database.ExecuteSqlRawAsync("""
+            CREATE FUNCTION support.keep_course_for_verification_test() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.course_id IS NULL THEN
+                    NEW.course_id := OLD.course_id;
+                END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER keep_course_for_verification_test BEFORE UPDATE OF course_id ON support.complaints
+            FOR EACH ROW EXECUTE FUNCTION support.keep_course_for_verification_test();
+            """);
+        var unverified = await new ExecuteRepair(repository).ExecuteAsync(
+            unchanged.Complaint.Id, unchanged.Proposal.Id, adminId, default);
+        Assert.Equal(RepairOperations.ManualReview, unverified.Execution!.Status);
+        Assert.Equal(unchanged.Complaint.CourseId, unverified.CourseId);
+        Assert.Equal(ComplaintStatuses.ManualReview, unverified.ComplaintStatus);
+
+        Assert.Equal(3, await setup.Set<RepairExecution>().CountAsync());
+        Assert.Equal(3, await setup.Set<AuditEvent>().CountAsync(item => item.EventType == ExecuteRepair.AuditEventType));
+        var details = Assert.Single((await new ReviewRepairProposals(repository).ListAsync(concurrent.Complaint.Id, default))!);
+        Assert.Equal(created.Execution.Id, details.Execution!.Id);
+        Assert.Null((await repository.FindAsync(concurrent.Complaint.Id, null, default))!.CourseId);
     }
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)

@@ -41,7 +41,9 @@ public sealed record RepairApproval(
     Guid AdministratorUserId,
     string Decision,
     string? Reason,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? Operation = null,
+    Guid? TargetCourseId = null);
 
 public sealed record RepairExecution(
     Guid Id,
@@ -51,7 +53,9 @@ public sealed record RepairExecution(
     string? AfterState,
     string? Verification,
     DateTimeOffset StartedAt,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    string? Operation = null,
+    Guid? ExecutedByUserId = null);
 
 public sealed record AuditEvent(
     Guid Id,

@@ -27,7 +27,7 @@
     </form>
   }
   @if (admin()) {
-    <app-repair-proposal-panel [complaint]="complaint()" [token]="token()" (updated)="showHistory()" />
+    <app-repair-proposal-panel [complaint]="complaint()" [token]="token()" (updated)="showHistory()" (repairCompleted)="repairCompleted.emit($event)" />
   }
   <p><button class="secondary" type="button" [disabled]="loading() || saving()" (click)="showHistory()">Ver historial</button></p>
   @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }

@@ -212,8 +212,9 @@ export class SupportPage {
       });
   }
 
-  protected onStatusChanged(id: string, status: string): void {
-    this.records.update(records => records.map(item => item.id === id ? { ...item, status } : item));
+  protected onStatusChanged(id: string, status: string, courseId?: string | null): void {
+    this.records.update(records => records.map(item => item.id === id
+      ? { ...item, status, courseId: courseId === undefined ? item.courseId : courseId } : item));
     if (this.appliedFilters.status || this.appliedFilters.priority) this.loadPage(0);
   }
 

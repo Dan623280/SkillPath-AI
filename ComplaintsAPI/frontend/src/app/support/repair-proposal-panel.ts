@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Complaint, ComplaintsApi, ProposalDecision, RepairProposalReview, describeApiError } from './complaints-api';
+import { Complaint, ComplaintsApi, ProposalDecision, RepairCompletion, RepairProposalReview, describeApiError, detachCourseOperation } from './complaints-api';
 
 @Component({
   selector: 'app-repair-proposal-panel',
@@ -20,6 +20,7 @@ export class RepairProposalPanel {
   readonly complaint = input.required<Complaint>();
   readonly token = input.required<string>();
   readonly updated = output<void>();
+  readonly repairCompleted = output<RepairCompletion>();
 
   private readonly api = inject(ComplaintsApi);
   private readonly destroy = inject(DestroyRef);
@@ -28,10 +29,14 @@ export class RepairProposalPanel {
   protected readonly error = signal('');
   protected readonly message = signal('');
   protected readonly maximumReason = 2000;
+  protected readonly maximumResolutionContext = 1000;
+  protected readonly resolutionContext = new FormControl('', { nonNullable: true });
+  protected readonly detachCourseOperation = detachCourseOperation;
   protected readonly decisions: readonly ProposalDecision[] = ['Aprobada', 'Rechazada', 'Revisión humana'];
   protected readonly form = new FormGroup({
     decision: new FormControl<ProposalDecision | ''>('', { nonNullable: true }),
     reason: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(this.maximumReason)] }),
+    authorizeDetach: new FormControl(false, { nonNullable: true }),
   });
   protected readonly inAttention = computed(() => this.complaint().status === 'En atención');
   protected readonly canGenerate = computed(() => this.inAttention() && this.proposals()?.every(
@@ -56,7 +61,7 @@ export class RepairProposalPanel {
     this.busy.set(true);
     this.api.generateProposal(this.token(), this.complaint().id).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: proposal => {
-        this.proposals.update(items => [{ proposal, decision: null }, ...(items ?? [])]);
+        this.proposals.update(items => [{ proposal, decision: null, execution: null }, ...(items ?? [])]);
         this.message.set('Propuesta pendiente guardada.');
         this.busy.set(false);
         this.updated.emit();
@@ -69,7 +74,7 @@ export class RepairProposalPanel {
     if (this.busy() || !this.inAttention()) return;
     this.error.set('');
     this.message.set('');
-    const { decision, reason } = this.form.getRawValue();
+    const { decision, reason, authorizeDetach } = this.form.getRawValue();
     if (!decision) { this.error.set('Selecciona una decisión.'); return; }
     if (decision !== 'Aprobada' && !reason.trim()) {
       this.error.set('Escribe el motivo del rechazo o de la revisión humana.');
@@ -78,13 +83,36 @@ export class RepairProposalPanel {
     if (this.form.invalid) { this.error.set('El motivo admite hasta 2000 caracteres.'); return; }
 
     this.busy.set(true);
-    this.api.decideProposal(this.token(), this.complaint().id, proposalId, decision, reason)
+    const target = decision === 'Aprobada' && authorizeDetach ? this.complaint().courseId : null;
+    this.api.decideProposal(this.token(), this.complaint().id, proposalId, decision, reason, target)
       .pipe(takeUntilDestroyed(this.destroy)).subscribe({
         next: result => {
           this.proposals.update(items => items?.map(item => item.proposal.id === proposalId ? result : item) ?? [result]);
           this.form.reset();
           this.message.set('Decisión registrada.');
           this.busy.set(false);
+          this.updated.emit();
+        },
+        error: error => this.showError(error),
+      });
+  }
+
+  protected execute(item: RepairProposalReview): void {
+    if (this.busy() || !this.inAttention() || item.execution || item.decision?.operation !== detachCourseOperation) return;
+    this.error.set('');
+    this.message.set('');
+    this.busy.set(true);
+
+    this.api.executeRepair(this.token(), this.complaint().id, item.proposal.id, this.resolutionContext.value.trim())
+      .pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: result => {
+          this.proposals.update(items => items?.map(review => review.proposal.id === item.proposal.id
+            ? { ...review, execution: result.execution } : review) ?? []);
+          this.resolutionContext.reset();
+          this.message.set(result.execution.status === 'Verificada'
+            ? 'Reparación verificada.' : 'Incidencia derivada a revisión manual.');
+          this.busy.set(false);
+          this.repairCompleted.emit({ complaintStatus: result.complaintStatus, courseId: result.courseId });
           this.updated.emit();
         },
         error: error => this.showError(error),

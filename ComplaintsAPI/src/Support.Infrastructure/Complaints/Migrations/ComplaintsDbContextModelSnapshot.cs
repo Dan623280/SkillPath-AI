@@ -184,6 +184,11 @@ namespace ComplaintsAPI.Infrastructure.Complaints.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("decision");
 
+                    b.Property<string>("Operation")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("operation");
+
                     b.Property<string>("Reason")
                         .HasColumnType("text")
                         .HasColumnName("reason");
@@ -191,6 +196,10 @@ namespace ComplaintsAPI.Infrastructure.Complaints.Migrations
                     b.Property<Guid>("RepairProposalId")
                         .HasColumnType("uuid")
                         .HasColumnName("repair_proposal_id");
+
+                    b.Property<Guid?>("TargetCourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_course_id");
 
                     b.HasKey("Id");
 
@@ -217,6 +226,15 @@ namespace ComplaintsAPI.Infrastructure.Complaints.Migrations
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
+
+                    b.Property<Guid?>("ExecutedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("executed_by_user_id");
+
+                    b.Property<string>("Operation")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("operation");
 
                     b.Property<Guid>("RepairApprovalId")
                         .HasColumnType("uuid")

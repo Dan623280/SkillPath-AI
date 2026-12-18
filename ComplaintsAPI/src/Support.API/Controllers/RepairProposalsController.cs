@@ -28,7 +28,7 @@ public sealed class RepairProposalsController(GenerateRepairProposal generate, R
 
     [HttpPost("{proposalId:guid}/decision")]
     [EndpointSummary("Registrar la decisión de un administrador")]
-    [EndpointDescription("Decide sobre una propuesta Pendiente de una incidencia En atención. Las decisiones son Aprobada, Rechazada y Revisión humana. Las dos últimas requieren motivo.")]
+    [EndpointDescription("Decide sobre una propuesta Pendiente de una incidencia En atención. Las decisiones son Aprobada, Rechazada y Revisión humana. Las dos últimas requieren motivo. Para autorizar una reparación automática indica la operación permitida y el UUID exacto del curso asociado.")]
     [ProducesResponseType<RepairProposalReview>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -36,7 +36,7 @@ public sealed class RepairProposalsController(GenerateRepairProposal generate, R
     public async Task<ActionResult<RepairProposalReview>> Decide(Guid id, Guid proposalId, RepairDecisionRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await review.DecideAsync(id, proposalId, CurrentUserId, request.Decision, request.Reason, cancellationToken);
+        var result = await review.DecideAsync(id, proposalId, CurrentUserId, request.Decision, request.Reason, cancellationToken, request.Operation, request.TargetCourseId);
         if (result.Outcome == RepairDecisionOutcome.Invalid)
         {
             ModelState.AddModelError(result.ErrorField!, result.Error!);
@@ -48,7 +48,7 @@ public sealed class RepairProposalsController(GenerateRepairProposal generate, R
             RepairDecisionOutcome.Saved => Ok(result.Review),
             RepairDecisionOutcome.NotFound => NotFound(),
             _ => Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "La incidencia debe estar En atención y la propuesta debe estar Pendiente."),
+                title: "La propuesta debe estar Pendiente, la incidencia En atención y el curso indicado debe coincidir con el asociado."),
         };
     }
 
