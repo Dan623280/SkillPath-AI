@@ -30,6 +30,7 @@ public static class DependencyInjection
         // Payments
         services.AddScoped<GetPaymentHistoryUseCase>();
         services.AddScoped<GetAllPaymentsUseCase>();
+        services.AddScoped<GetPaymentsByStatusUseCase>();
 
         return services;
     }

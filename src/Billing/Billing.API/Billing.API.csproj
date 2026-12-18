@@ -8,7 +8,9 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16"/>
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -19,6 +21,17 @@
     <ItemGroup>
       <ProjectReference Include="..\Billing.Application\Billing.Application.csproj" />
       <ProjectReference Include="..\Billing.Infrastructure\Billing.Infrastructure.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Authentication\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Remove="Authentication\identity-desarrollo-publica.pem" />
+      <Content Include="Authentication\identity-desarrollo-publica.pem">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
     </ItemGroup>
 
 </Project>

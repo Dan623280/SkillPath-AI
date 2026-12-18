@@ -34,6 +34,7 @@ public class PaymentAttemptRepository : IPaymentAttemptRepository
     {
         return await _context.PaymentAttempts
             .Where(payment => payment.Status == status)
+            .OrderByDescending(payment => payment.CreatedAt)
             .ToListAsync();
     }
 

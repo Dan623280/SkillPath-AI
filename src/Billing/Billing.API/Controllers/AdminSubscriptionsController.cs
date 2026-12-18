@@ -1,11 +1,13 @@
 using Billing.Application.UseCases.Administration;
 using Billing.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Billing.API.Controllers;
 
 [ApiController]
 [Route("api/admin/subscriptions")]
+[Authorize(Roles = "Administrador")]
 public class AdminSubscriptionsController : ControllerBase
 {
     private readonly GetAllSubscriptionsUseCase _getAllSubscriptionsUseCase;
@@ -34,6 +36,9 @@ public class AdminSubscriptionsController : ControllerBase
     public async Task<IActionResult> GetSubscriptionsByStatus(
         SubscriptionStatus status)
     {
+        if (!Enum.IsDefined(typeof(SubscriptionStatus), status))
+            return BadRequest("El estado de suscripción indicado no es válido.");
+
         var subscriptions =
             await _getSubscriptionsByStatusUseCase.ExecuteAsync(status);
 

@@ -2,6 +2,7 @@ using Billing.Application.DTOs.Subscriptions;
 using Billing.Application.Interfaces;
 using Billing.Application.Interfaces.Repositories;
 using Billing.Domain.Enums;
+using Billing.Domain.Exceptions;
 
 namespace Billing.Application.UseCases.Subscriptions;
 
@@ -36,7 +37,7 @@ public class CancelSubscriptionUseCase
                 "El usuario no tiene una suscripción vigente.");
 
         if (subscription.Status != SubscriptionStatus.Active)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "La suscripción no se encuentra activa.");
 
         var plan = await _planRepository.GetByIdAsync(subscription.PlanId);

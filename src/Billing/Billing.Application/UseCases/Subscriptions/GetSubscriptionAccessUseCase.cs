@@ -45,7 +45,7 @@ public class GetSubscriptionAccessUseCase
             throw new KeyNotFoundException(
                 "No se encontró el plan asociado a la suscripción.");
 
-        if (plan.Type != PlanType.Premium)
+        if (plan.Type != PlanType.Premium || !plan.IsActive)
             return response;
 
         response.Plan = plan.Name;

@@ -4,6 +4,7 @@ using Billing.Application.Interfaces.Payments;
 using Billing.Application.Interfaces.Repositories;
 using Billing.Domain.Entities;
 using Billing.Domain.Enums;
+using Billing.Domain.Exceptions;
 
 namespace Billing.Application.UseCases.Subscriptions;
 
@@ -46,14 +47,14 @@ public class ActivateSubscriptionUseCase
             throw new KeyNotFoundException("El plan solicitado no existe.");
 
         if (!plan.IsActive)
-            throw new InvalidOperationException("El plan no está disponible.");
+            throw new DomainException("El plan no está disponible.");
 
         if (plan.Type != PlanType.Premium)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Solo se pueden activar suscripciones Premium mediante pago.");
 
         if (plan.DurationInDays <= 0)
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "El plan Premium debe tener una duración válida.");
 
         var currentSubscription =
@@ -62,7 +63,7 @@ public class ActivateSubscriptionUseCase
         if (currentSubscription is not null &&
             currentSubscription.HasPremiumAccess())
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "El usuario ya tiene acceso Premium.");
         }
 
@@ -83,7 +84,7 @@ public class ActivateSubscriptionUseCase
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "No fue posible activar Premium porque el pago fue rechazado.");
         }
 

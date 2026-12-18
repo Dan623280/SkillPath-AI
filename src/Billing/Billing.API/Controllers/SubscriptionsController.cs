@@ -1,11 +1,13 @@
 using Billing.Application.DTOs.Subscriptions;
 using Billing.Application.UseCases.Subscriptions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Billing.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class SubscriptionsController : ControllerBase
 {
     private readonly ActivateSubscriptionUseCase _activateSubscriptionUseCase;
@@ -30,15 +32,25 @@ public class SubscriptionsController : ControllerBase
 
     // Activar una suscripción Premium mediante pago simulado.
     [HttpPost("activate")]
+    [Authorize(Roles = "Alumno")]
     public async Task<IActionResult> ActivateSubscription(
         [FromBody] ActivateSubscriptionRequestDto request,
         CancellationToken cancellationToken)
     {
-        // Temporal: posteriormente obtendremos el usuario desde JWT.
-        Guid userId = Guid.NewGuid();
+        Guid? userId = GetAuthenticatedUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Usuario no autenticado",
+                Detail = "No se pudo identificar al usuario autenticado."
+            });
+        }
 
         var subscription = await _activateSubscriptionUseCase.ExecuteAsync(
-            userId,
+            userId.Value,
             request,
             cancellationToken);
 
@@ -47,14 +59,24 @@ public class SubscriptionsController : ControllerBase
 
     // Cancelar la suscripción Premium.
     [HttpPost("cancel")]
+    [Authorize(Roles = "Alumno")]
     public async Task<IActionResult> CancelSubscription(
         CancellationToken cancellationToken)
     {
-        // Temporal: posteriormente obtendremos el usuario desde JWT.
-        Guid userId = Guid.NewGuid();
+        Guid? userId = GetAuthenticatedUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Usuario no autenticado",
+                Detail = "No se pudo identificar al usuario autenticado."
+            });
+        }
 
         var subscription = await _cancelSubscriptionUseCase.ExecuteAsync(
-            userId,
+            userId.Value,
             cancellationToken);
 
         return Ok(subscription);
@@ -62,43 +84,93 @@ public class SubscriptionsController : ControllerBase
 
     // Consultar la suscripción actual.
     [HttpGet("current")]
+    [Authorize(Roles = "Alumno")]
     public async Task<IActionResult> GetCurrentSubscription()
     {
-        // Temporal: posteriormente obtendremos el usuario desde JWT.
-        Guid userId = Guid.NewGuid();
+        Guid? userId = GetAuthenticatedUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Usuario no autenticado",
+                Detail = "No se pudo identificar al usuario autenticado."
+            });
+        }
 
         var subscription =
-            await _getCurrentSubscriptionUseCase.ExecuteAsync(userId);
+            await _getCurrentSubscriptionUseCase.ExecuteAsync(userId.Value);
 
         if (subscription is null)
-            return NotFound("El usuario no tiene una suscripción vigente.");
+        {
+            return NotFound(new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Suscripción no encontrada",
+                Detail = "El usuario no tiene una suscripción vigente."
+            });
+        }
 
         return Ok(subscription);
     }
 
     // Consultar el historial de suscripciones.
     [HttpGet("history")]
+    [Authorize(Roles = "Alumno")]
     public async Task<IActionResult> GetSubscriptionHistory()
     {
-        // Temporal: posteriormente obtendremos el usuario desde JWT.
-        Guid userId = Guid.NewGuid();
+        Guid? userId = GetAuthenticatedUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Usuario no autenticado",
+                Detail = "No se pudo identificar al usuario autenticado."
+            });
+        }
 
         var history =
-            await _getSubscriptionHistoryUseCase.ExecuteAsync(userId);
+            await _getSubscriptionHistoryUseCase.ExecuteAsync(userId.Value);
 
         return Ok(history);
     }
 
-    // Consultar si el usuario tiene acceso Premium.
+    // Consultar el acceso Premium del usuario autenticado.
+    // Disponible para Alumno, Profesor y Administrador.
     [HttpGet("access")]
     public async Task<IActionResult> GetSubscriptionAccess()
     {
-        // Temporal: posteriormente obtendremos el usuario desde JWT.
-        Guid userId = Guid.NewGuid();
+        Guid? userId = GetAuthenticatedUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Usuario no autenticado",
+                Detail = "No se pudo identificar al usuario autenticado."
+            });
+        }
 
         var access =
-            await _getSubscriptionAccessUseCase.ExecuteAsync(userId);
+            await _getSubscriptionAccessUseCase.ExecuteAsync(userId.Value);
 
         return Ok(access);
+    }
+
+    // Obtener el identificador desde el claim "sub" del JWT.
+    private Guid? GetAuthenticatedUserId()
+    {
+        string? userId = User.FindFirst("sub")?.Value;
+
+        if (Guid.TryParse(userId, out Guid parsedUserId))
+        {
+            return parsedUserId;
+        }
+
+        return null;
     }
 }
