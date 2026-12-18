@@ -70,7 +70,10 @@ public sealed class ComplaintsDbContext(DbContextOptions<ComplaintsDbContext> op
         proposal.Property(item => item.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         proposal.Property(item => item.Version).HasColumnName("version");
         proposal.Property(item => item.CreatedAt).HasColumnName("created_at");
+        proposal.Property(item => item.Proposal).HasColumnName("proposal");
+        proposal.Property(item => item.Scope).HasColumnName("scope");
         proposal.HasIndex(item => new { item.ComplaintId, item.Version }).IsUnique();
+        proposal.HasIndex(item => item.ComplaintId).IsUnique().HasFilter("status = 'Pendiente'");
         proposal.HasOne<Complaint>().WithMany().HasForeignKey(item => item.ComplaintId)
             .OnDelete(DeleteBehavior.Restrict);
 

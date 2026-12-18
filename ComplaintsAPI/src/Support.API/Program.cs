@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using ComplaintsAPI.Application.Complaints;
+using ComplaintsAPI.Controllers;
 using ComplaintsAPI.Infrastructure.Complaints;
 using ComplaintsAPI.Infrastructure.LocalIdentity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -54,6 +55,17 @@ else
     builder.Services.AddAuthorization();
 }
 
+builder.Services.AddAuthorizationBuilder().AddPolicy(RepairProposalsController.AdministrationPolicy, policy =>
+{
+    policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme);
+    if (useLocalAccounts)
+    {
+        policy.AddAuthenticationSchemes(LocalAccessTokens.Scheme);
+    }
+
+    policy.RequireAuthenticatedUser().RequireRole("Administrador");
+});
+
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     if (!builder.Environment.IsDevelopment())
@@ -73,12 +85,15 @@ else
 var groqApiKey = builder.Configuration["Groq:ApiKey"];
 if (!string.IsNullOrWhiteSpace(groqApiKey))
 {
-    builder.Services.AddHttpClient<IComplaintClassifier, GroqComplaintClassifier>(client =>
+    builder.Services.AddHttpClient<IComplaintClassifier, GroqComplaintClassifier>(ConfigureGroq);
+    builder.Services.AddHttpClient<IRepairProposer, GroqRepairProposer>(ConfigureGroq);
+
+    void ConfigureGroq(HttpClient client)
     {
         client.BaseAddress = new Uri("https://api.groq.com/openai/v1/");
         client.Timeout = TimeSpan.FromSeconds(10);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", groqApiKey);
-    });
+    }
 }
 
 builder.Services.AddScoped<RegisterComplaint>();
@@ -86,6 +101,8 @@ builder.Services.AddScoped<ListComplaints>();
 builder.Services.AddScoped<ClassifyComplaint>();
 builder.Services.AddScoped<ReadComplaintHistory>();
 builder.Services.AddScoped<ChangeComplaintStatus>();
+builder.Services.AddScoped<GenerateRepairProposal>();
+builder.Services.AddScoped<ReviewRepairProposals>();
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, _, _) =>

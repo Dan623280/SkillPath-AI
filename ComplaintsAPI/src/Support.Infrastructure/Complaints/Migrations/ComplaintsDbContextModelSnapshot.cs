@@ -274,10 +274,18 @@ namespace ComplaintsAPI.Infrastructure.Complaints.Migrations
                         .HasColumnType("text")
                         .HasColumnName("evidence");
 
+                    b.Property<string>("Proposal")
+                        .HasColumnType("text")
+                        .HasColumnName("proposal");
+
                     b.Property<string>("Risk")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("risk");
+
+                    b.Property<string>("Scope")
+                        .HasColumnType("text")
+                        .HasColumnName("scope");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -290,6 +298,10 @@ namespace ComplaintsAPI.Infrastructure.Complaints.Migrations
                         .HasColumnName("version");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ComplaintId")
+                        .IsUnique()
+                        .HasFilter("status = 'Pendiente'");
 
                     b.HasIndex("ComplaintId", "Version")
                         .IsUnique();

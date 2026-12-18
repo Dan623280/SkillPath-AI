@@ -13,6 +13,12 @@ public interface IComplaintRepository
     Task<IReadOnlyList<Complaint>> ListAsync(
         Guid? reporterUserId, int offset, int limit, ComplaintFilter? filter, CancellationToken cancellationToken);
     Task<IReadOnlyList<AuditEvent>> ReadHistoryAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> HasBlockingProposalAsync(Guid complaintId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<RepairProposalReview>> ListProposalsAsync(Guid complaintId, CancellationToken cancellationToken);
+    Task<RepairDecisionResult> SaveProposalDecisionAsync(
+        Guid complaintId, RepairApproval decision, AuditEvent auditEvent, CancellationToken cancellationToken);
+    Task<RepairProposal?> SavePendingProposalAsync(
+        RepairProposal proposal, AuditEvent auditEvent, CancellationToken cancellationToken);
     Task<bool> SaveStatusChangeAsync(
         string expectedStatus, string status, AuditEvent auditEvent, CancellationToken cancellationToken);
     Task<ClassificationSaveResult?> SaveClassificationAsync(

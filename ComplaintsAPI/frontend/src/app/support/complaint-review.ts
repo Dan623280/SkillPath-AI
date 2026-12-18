@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { RepairProposalPanel } from './repair-proposal-panel';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,7 +7,7 @@ import { AttentionStatus, Complaint, ComplaintHistoryEntry, ComplaintsApi, descr
 
 @Component({
   selector: 'app-complaint-review',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, RepairProposalPanel],
   templateUrl: './complaint-review.html',
   styles: ['section { margin-top: .75rem; } form { display: grid; gap: .4rem; max-width: 19rem; } ol { padding-left: 1.1rem; } li { margin-bottom: .4rem; } .history-details { white-space: pre-wrap; overflow-wrap: anywhere; }'],
 })

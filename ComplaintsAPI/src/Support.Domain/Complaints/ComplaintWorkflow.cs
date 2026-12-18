@@ -20,7 +20,20 @@ public sealed record RepairProposal(
     string Evidence,
     string Status,
     int Version,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? Proposal = null,
+    string? Scope = null)
+{
+    public const string Pending = "Pendiente";
+    public const string Approved = "Aprobada";
+    public const string Rejected = "Rechazada";
+    public const string HumanReview = "Revisión humana";
+
+    public const string ClosedWithoutDecision = "Cerrada sin decisión";
+    public const string ClosedAuditEventType = "Propuesta cerrada sin decisión";
+
+    public static IReadOnlyList<string> BlockingStatuses { get; } = Array.AsReadOnly(new[] { Pending, Approved });
+}
 
 public sealed record RepairApproval(
     Guid Id,

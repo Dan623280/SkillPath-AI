@@ -1,0 +1,53 @@
+<section aria-label="Propuestas de solución">
+  <button class="secondary" type="button" [disabled]="busy()" (click)="load()">
+    {{ proposals() === null ? 'Ver propuestas' : 'Actualizar propuestas' }}
+  </button>
+  @if (proposals(); as items) {
+    @if (canGenerate()) {
+      <button class="secondary" type="button" [disabled]="busy()" (click)="generate()">
+        {{ hasPriorProposal() ? 'Solicitar otra versión con IA' : 'Generar propuesta con IA' }}
+      </button>
+    }
+    @for (item of items; track item.proposal.id) {
+      <article>
+        <strong>Versión {{ item.proposal.version }} · {{
+          !inAttention() && complaint().status === 'Resuelta' && item.proposal.status === 'Pendiente'
+            ? 'Cerrada sin decisión' : item.proposal.status
+        }}</strong>
+        <dl>
+          <dt>Diagnóstico</dt><dd>{{ item.proposal.diagnosis }}</dd>
+          <dt>Propuesta</dt><dd>{{ item.proposal.proposal ?? 'Sin detalle registrado' }}</dd>
+          <dt>Alcance</dt><dd>{{ item.proposal.scope ?? 'Sin alcance registrado' }}</dd>
+          <dt>Riesgo</dt><dd>{{ item.proposal.risk }}</dd>
+          <dt>Evidencia aportada</dt><dd>{{ item.proposal.evidence }}</dd>
+        </dl>
+        @if (item.decision; as decision) {
+          <p>{{ decision.decision }} · {{ decision.createdAt | date:'short' }}</p>
+          <p>Responsable {{ decision.administratorUserId }}</p>
+          @if (decision.reason) { <p>{{ decision.reason }}</p> }
+        }
+        @if (item.proposal.status === 'Pendiente' && inAttention()) {
+          <form [formGroup]="form" (ngSubmit)="decide(item.proposal.id)" aria-label="Decidir sobre la propuesta">
+            <label>Decisión
+              <select formControlName="decision">
+                <option value="">Selecciona una decisión</option>
+                @for (decision of decisions; track decision) { <option [value]="decision">{{ decision }}</option> }
+              </select>
+            </label>
+            <label>Motivo
+              <textarea formControlName="reason" [attr.maxlength]="maximumReason" rows="3"></textarea>
+            </label>
+            <button class="primary" type="submit" [disabled]="busy()">
+              {{ form.controls.decision.value === 'Aprobada' ? 'Autorizar propuesta' : 'Registrar decisión' }}
+            </button>
+          </form>
+        }
+      </article>
+    } @empty {
+      <p>Todavía no hay propuestas para esta incidencia.</p>
+    }
+  }
+  @if (busy()) { <p role="status">Procesando propuesta…</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+</section>

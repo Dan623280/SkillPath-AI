@@ -40,6 +40,30 @@ export interface ComplaintFilter {
   priority: string;
 }
 
+export type ProposalDecision = 'Aprobada' | 'Rechazada' | 'Revisión humana';
+
+export interface RepairProposal {
+  id: string;
+  diagnosis: string;
+  proposal: string | null;
+  scope: string | null;
+  risk: string;
+  evidence: string;
+  status: string;
+  version: number;
+  createdAt: string;
+}
+
+export interface RepairProposalReview {
+  proposal: RepairProposal;
+  decision: {
+    administratorUserId: string;
+    decision: ProposalDecision;
+    reason: string | null;
+    createdAt: string;
+  } | null;
+}
+
 export interface ComplaintHistoryEntry {
   eventType: string;
   createdAt: string;
@@ -86,6 +110,23 @@ export class ComplaintsApi {
     return this.http.patch<Complaint>('/api/complaints/' + id + '/status', { status, resolution }, {
       headers: this.authorize(token),
     });
+  }
+
+  listProposals(token: string, id: string) {
+    return this.http.get<RepairProposalReview[]>('/api/complaints/' + id + '/proposals', {
+      headers: this.authorize(token),
+    });
+  }
+
+  generateProposal(token: string, id: string) {
+    return this.http.post<RepairProposal>('/api/complaints/' + id + '/proposals', null, {
+      headers: this.authorize(token),
+    });
+  }
+
+  decideProposal(token: string, id: string, proposalId: string, decision: ProposalDecision, reason: string) {
+    return this.http.post<RepairProposalReview>('/api/complaints/' + id + '/proposals/' + proposalId + '/decision',
+      { decision, reason }, { headers: this.authorize(token) });
   }
 
   history(token: string, id: string) {
