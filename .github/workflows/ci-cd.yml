@@ -1,0 +1,98 @@
+name: CI & GitHub Packages (Learning.API)
+
+on:
+  push:
+    branches: [main, develop, 'Api-courses', 'feature/api-courses']
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # Job 1: Compilación Release y ejecución completa de pruebas automatizadas
+  # ----------------------------------------------------------------------------
+  test:
+    name: Build & Automated Tests (.NET 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:10.0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore NuGet dependencies
+        run: dotnet restore Learning.sln
+
+      - name: Build solution in Release mode
+        run: dotnet build Learning.sln -c Release --no-restore
+
+      - name: Execute automated test suite with code coverage
+        run: dotnet test Learning.sln -c Release --no-build --verbosity normal --collect:"XPlat Code Coverage"
+
+  # ----------------------------------------------------------------------------
+  # Job 2: Construcción y publicación de la imagen Docker en GHCR
+  # ----------------------------------------------------------------------------
+  docker-publish:
+    name: Build & Push Learning.API Docker Image
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set lower case owner and image name for GHCR
+        run: |
+          IMAGE_LOWER=$(echo "${{ github.repository }}-learning-api" | tr '[:upper:]' '[:lower:]')
+          echo "IMAGE_NAME=ghcr.io/${IMAGE_LOWER}" >> $GITHUB_ENV
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata (Tags & OCI Labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=SkillPath AI Learning.API
+            org.opencontainers.image.description=SkillPath AI Learning Module REST API (.NET 10 Clean Architecture, Port 5003, PostgreSQL learning schema)
+            org.opencontainers.image.vendor=${{ github.repository_owner }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

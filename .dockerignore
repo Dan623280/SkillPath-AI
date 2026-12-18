@@ -1,0 +1,17 @@
+**/.git
+**/.gitignore
+**/.idea
+**/.vs
+**/.vscode
+**/bin
+**/obj
+**/TestResults
+**/coverage
+.env
+.env.*
+!.env.example
+*.md
+*.pem
+*.key
+docker-compose*.yml
+Dockerfile*

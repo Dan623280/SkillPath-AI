@@ -1,0 +1,38 @@
+## .NET / C# Build Artifacts
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+## IDEs
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+.DS_Store
+
+## Secrets & Environment
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.pfx
+appsettings.Local.json
+appsettings.Production.json
+
+## Docker / Local Data
+pgdata/
+*.db
+*.sqlite

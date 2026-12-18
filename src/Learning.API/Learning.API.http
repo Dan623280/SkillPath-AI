@@ -1,0 +1,72 @@
+@baseUrl = http://localhost:5003
+@identityUrl = http://localhost:5001
+@jwtToken = REPLACE_WITH_IDENTITY_JWT
+
+### 00. Health check
+GET {{baseUrl}}/health
+
+### 01. Active technology categories
+GET {{baseUrl}}/api/categories
+
+### 02. Public catalog (published + indexed courses, includes requirements)
+GET {{baseUrl}}/api/courses?page=1&pageSize=12
+
+### 02b. Public catalog filtered by Premium
+GET {{baseUrl}}/api/courses?accessTier=Premium
+
+### 02c. Courses including drafts (Teacher sees own; Admin sees all)
+GET {{baseUrl}}/api/courses?includeDrafts=true
+Authorization: Bearer {{jwtToken}}
+
+### 03. Course detail (public)
+GET {{baseUrl}}/api/courses/c1000000-0000-0000-0000-000000000002
+
+### 04. Create draft course with requirements (Teacher/Admin)
+POST {{baseUrl}}/api/courses
+Authorization: Bearer {{jwtToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "a1000000-0000-0000-0000-000000000001",
+  "title": "Introducción a APIs REST con .NET",
+  "description": "Diseña y prueba APIs REST con Clean Architecture.",
+  "level": "Intermedio",
+  "requirements": "Fundamentos de C# y HTTP.",
+  "icon": "API",
+  "accessTier": "Gratis"
+}
+
+### 06. Publish course (Admin only)
+POST {{baseUrl}}/api/courses/c1000000-0000-0000-0000-000000000004/publish
+Authorization: Bearer {{jwtToken}}
+
+### 08. Enroll in published Gratis course (Student)
+POST {{baseUrl}}/api/courses/c1000000-0000-0000-0000-000000000002/enroll
+Authorization: Bearer {{jwtToken}}
+
+### 09. Check course access (consumed by Assessment & Tutors)
+GET {{baseUrl}}/api/courses/c1000000-0000-0000-0000-000000000002/access
+Authorization: Bearer {{jwtToken}}
+
+### 10. Tutors.API published course content contract (scoped Tutors service key)
+GET {{baseUrl}}/api/courses/c1000000-0000-0000-0000-000000000002/tutor-context
+X-Internal-Service-Key: SkillPath_Internal_Tutors_Key_2026_DevOnly!
+
+### 13. Authorized lesson content (consumed by Frontend, Assessment & Tutors)
+GET {{baseUrl}}/api/lessons/e1000000-0000-0000-0000-000000000004
+Authorization: Bearer {{jwtToken}}
+
+### 17. My enrolled courses (Student)
+GET {{baseUrl}}/api/enrollments/me
+Authorization: Bearer {{jwtToken}}
+
+### 18. Internal Support catalog repair (RB-07 — scoped Support service key)
+POST {{baseUrl}}/api/internal/courses/c1000000-0000-0000-0000-000000000002/reindex
+X-Internal-Service-Key: SkillPath_Internal_Support_Key_2026_DevOnly!
+Content-Type: application/json
+
+{
+  "approvalId": "APR-2026-0001",
+  "ticketId": "SUP-2026-001",
+  "reason": "Reconstrucción autorizada de índice de catálogo"
+}

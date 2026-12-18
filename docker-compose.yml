@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: skillpath-learning-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-skillpath_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - skillpath_learning_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-skillpath_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  learning-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: skillpath-learning-api
+    ports:
+      - "${API_PORT:-5003}:5003"
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=${POSTGRES_DB:-skillpath_dev};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_HTTP_PORTS: 5003
+      Jwt__Issuer: ${JWT_ISSUER:-skillpath-identity}
+      Jwt__Audience: ${JWT_AUDIENCE:-skillpath-api}
+      Jwt__SymmetricKey: ${JWT_SYMMETRIC_KEY:-SkillPath_Dev_Shared_Jwt_Signing_Key_2026_Min32Bytes!}
+      Jwt__PublicKeyPem: ${JWT_PUBLIC_KEY_PEM:-}
+      Jwt__PublicKeyPath: ${JWT_PUBLIC_KEY_PATH:-}
+      ExternalServices__IdentityBaseUrl: ${IDENTITY_BASE_URL:-http://host.docker.internal:5001}
+      ExternalServices__BillingBaseUrl: ${BILLING_BASE_URL:-http://host.docker.internal:5002}
+      ExternalServices__TimeoutSeconds: ${EXTERNAL_SERVICES_TIMEOUT_SECONDS:-5}
+      ExternalServices__UseDevelopmentStubs: ${EXTERNAL_SERVICES_USE_DEV_STUBS:-true}
+      ExternalServices__IdentityInternalApiKey: ${IDENTITY_INTERNAL_API_KEY:-}
+      ExternalServices__InternalSupportApiKey: ${INTERNAL_SUPPORT_API_KEY:-SkillPath_Internal_Support_Key_2026_DevOnly!}
+      ExternalServices__InternalTutorsApiKey: ${INTERNAL_TUTORS_API_KEY:-SkillPath_Internal_Tutors_Key_2026_DevOnly!}
+      EnableHttpsRedirection: "false"
+      AutoMigrateAndSeed: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/5003 && echo -e \"GET /health HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && cat <&3 | grep -q \"200 OK\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  skillpath_learning_pgdata:
+    driver: local
