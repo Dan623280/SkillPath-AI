@@ -3,7 +3,7 @@
 Microservicio de **Evaluaciones y progreso** (puerto `5004`, esquema PostgreSQL `assessment`).
 
 **Desarrollado por:** Sebastián (`smendozaviloria9-creator`)  
-**Rama:** `feature/assessment` → PR a `develop`
+**Rama:** `feature/api-assessment` → PR a `develop`
 
 ## Estructura (Clean Architecture)
 
@@ -13,7 +13,7 @@ Microservicio de **Evaluaciones y progreso** (puerto `5004`, esquema PostgreSQL 
 | `src/Assessment.Application` | DTOs, servicios/casos de uso, `ILearningServiceClient` |
 | `src/Assessment.Infrastructure` | `AssessmentDbContext`, migraciones, repositorios, `LearningHttpClient` y `MockLearningClient` |
 | `src/Assessment.Api` | Controllers, `Program.cs` (JWT RS256, Swagger Bearer, ProblemDetails), `Dockerfile` |
-| `tests/Assessment.Application.Tests` | xUnit + Moq |
+| `tests/Assessment.Application.Tests` | xUnit + Moq (casos de uso, contrato Learning HTTP y contrato JWT RS256 de Identity) |
 
 ## Ejecutar en local
 
@@ -22,7 +22,7 @@ Microservicio de **Evaluaciones y progreso** (puerto `5004`, esquema PostgreSQL 
 #    o bien variable de entorno Jwt__PublicKeyPem
 # 2. Cadena de conexión
 export ConnectionStrings__AssessmentDb="Host=localhost;Port=5432;Database=skillpath;Username=postgres;Password=..."
-# 3. En Development se usa MockLearningClient y se aplican migraciones al iniciar
+# 3. Por defecto usa Learning.API real (http://localhost:5003 en Development, http://learning-api:5003 en Docker/Production)
 dotnet run --project src/Assessment.Api        # http://localhost:5004/swagger
 ```
 
@@ -30,9 +30,9 @@ Configuración relevante (`appsettings*.json` / variables de entorno):
 
 | Clave | Descripción |
 |---|---|
-| `Jwt:PublicKeyPem` / `Jwt:PublicKeyPath` | Clave pública RSA de Identity (`iss=skillpath-identity`, `aud=skillpath-api`) |
-| `Services:Learning:UseMock` | `true` → `MockLearningClient`; `false` → `HttpClient` real a `Services:Learning:BaseUrl` (`http://learning-api:5003`) |
-| `Services:Learning:Mock:*` | `DefaultAllowed`, `DeniedCourseIds`, `UnknownCourseIds`, `UnknownLessonIds`, `LessonCourseId` |
+| `Jwt:PublicKeyPem` / `Jwt:PublicKeyPath` | Clave pública RSA de Identity (`iss=skillpath-identity`, `aud=skillpath-api`, `kid` SHA-256) |
+| `Services:Learning:UseMock` | `false` por defecto (usa `LearningHttpClient`). `true` solo se permite en `Development` aislado; en ambientes integrados se bloquea al iniciar |
+| `Services:Learning:BaseUrl` | URL de `Learning.API` (`http://learning-api:5003` en Docker/integración, `http://localhost:5003` en local) |
 | `Database:MigrateOnStartup` | Aplica migraciones al arrancar |
 
 ## Migraciones
