@@ -20,6 +20,7 @@ COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://+:5004 \
     ASPNETCORE_ENVIRONMENT=Production \
     Database__MigrateOnStartup=true \
+    Services__Learning__UseMock=false \
     Services__Learning__BaseUrl=http://learning-api:5003
 
 EXPOSE 5004

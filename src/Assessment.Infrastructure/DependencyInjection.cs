@@ -11,7 +11,10 @@ namespace Assessment.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration config,
+        bool allowLearningMock = false)
     {
         var connectionString = config.GetConnectionString("AssessmentDb")
             ?? throw new InvalidOperationException("Falta ConnectionStrings:AssessmentDb.");
@@ -26,8 +29,15 @@ public static class DependencyInjection
         services.AddScoped<IFeedbackRepository, FeedbackRepository>();
         services.AddScoped<IProgressRepository, ProgressRepository>();
 
-        // Learning: mock local intercambiable por el HttpClient real (Services:Learning:UseMock).
-        if (config.GetValue("Services:Learning:UseMock", false))
+        // Learning: el mock solo se permite en Development local; en ambientes integrados usa Learning.API real.
+        var useMock = config.GetValue("Services:Learning:UseMock", false);
+        if (useMock && !allowLearningMock)
+        {
+            throw new InvalidOperationException(
+                "MockLearningClient no está permitido en ambientes integrados. Configure Services:Learning:UseMock=false y Services:Learning:BaseUrl.");
+        }
+
+        if (useMock)
         {
             services.Configure<MockLearningOptions>(config.GetSection("Services:Learning:Mock"));
             services.AddSingleton<ILearningServiceClient, MockLearningClient>();

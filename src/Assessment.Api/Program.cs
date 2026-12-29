@@ -56,9 +56,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = audience,
             ValidateLifetime = true,
             RequireExpirationTime = true,
+            RequireSignedTokens = true,
             ClockSkew = TimeSpan.FromSeconds(30),
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = publicKey,
+            TryAllIssuerSigningKeys = true,
             ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
             NameClaimType = "sub",
             RoleClaimType = "role"
@@ -79,7 +81,7 @@ builder.Services.AddAuthorization();
 
 // ---------- Capas ----------
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, allowLearningMock: builder.Environment.IsDevelopment());
 
 // ---------- Swagger con botón Bearer ----------
 builder.Services.AddEndpointsApiExplorer();
@@ -139,7 +141,8 @@ static RsaSecurityKey LoadPublicKey(IConfigurationSection jwt)
             "Falta la clave pública RS256 de Identity: configure Jwt:PublicKeyPem (o Jwt:PublicKeyPath).");
     var rsa = RSA.Create();
     rsa.ImportFromPem(pem.Replace("\\n", "\n"));
-    return new RsaSecurityKey(rsa);
+    var keyId = Base64UrlEncoder.Encode(SHA256.HashData(rsa.ExportSubjectPublicKeyInfo()));
+    return new RsaSecurityKey(rsa) { KeyId = keyId };
 }
 
 /// <summary>Expuesto para pruebas de integración.</summary>
